@@ -1,0 +1,34 @@
+title: Fava Mirato
+description: 灵活、强大的 Fava 扩展模板市场
+theme: jekyll-theme-cayman
+show_downloads: true
+google_analytics:
+
+# Navigation
+navigation:
+  - title: 首页
+    url: /
+  - title: 安装
+    url: /guide/installation
+  - title: 使用指南
+    url: /guide/usage
+  - title: 模板开发
+    url: /guide/template-development
+  - title: API 参考
+    url: /api/components
+
+# Social
+github_username: fatsheep2
+repository: fatsheep2/fava-mirato
+
+# Build settings
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+
+# Exclude files
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock

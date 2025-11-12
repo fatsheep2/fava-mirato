@@ -531,6 +531,16 @@ MIT License
 - 优化模板渲染性能
 - 完善文档和示例
 
+## 文档
+
+完整文档请访问: **[https://fatsheep2.github.io/fava-mirato/](https://fatsheep2.github.io/fava-mirato/)**
+
+- [安装指南](https://fatsheep2.github.io/fava-mirato/guide/installation)
+- [使用指南](https://fatsheep2.github.io/fava-mirato/guide/usage)
+- [模板开发指南](https://fatsheep2.github.io/fava-mirato/guide/template-development)
+- [组件 API 参考](https://fatsheep2.github.io/fava-mirato/api/components)
+- [示例模板](https://fatsheep2.github.io/fava-mirato/examples/templates)
+
 ## 相关链接
 
 - [Fava](https://github.com/beancount/fava) - Beancount 的 Web 界面
