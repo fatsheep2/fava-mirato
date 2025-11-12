@@ -8,11 +8,11 @@ from fava.ext import FavaExtensionBase
 from flask import current_app
 from jinja2 import ChoiceLoader, FileSystemLoader
 
-from .marketplace import MarketTemplateEngine
-from .template_registry import TemplateRegistry
-from .template_loader import TemplateLoader
-from .dependency_manager import DependencyManager
-from .template_api import TemplateContext
+from fava_mirato.core.marketplace import MarketTemplateEngine
+from fava_mirato.core.registry import TemplateRegistry
+from fava_mirato.core.loader import TemplateLoader
+from fava_mirato.core.dependencies import DependencyManager
+from fava_mirato.core.api import TemplateContext
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ class MiratoExtension(FavaExtensionBase):
 
             # 获取配置
             template_repos = self._get_config("template_repos", [])
-            package_dir = Path(__file__).parent / "templates" / "marketplace"
+            package_dir = Path(__file__).parent.parent / "data" / "templates"
 
             # 初始化核心组件
             self.template_registry = TemplateRegistry(
@@ -104,8 +104,8 @@ class MiratoExtension(FavaExtensionBase):
                 self.template_registry.sync_remote()
 
             # 初始化旧的模板引擎（向后兼容）
-            template_root = Path(__file__).parent / "templates"
-            marketplace_dir = template_root / "marketplace"
+            template_root = Path(__file__).parent.parent / "templates"
+            marketplace_dir = Path(__file__).parent.parent / "data" / "templates"
             self.market_engine = MarketTemplateEngine(marketplace_dir)
             self._ensure_template_loader(template_root)
 

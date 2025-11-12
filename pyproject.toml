@@ -49,8 +49,8 @@ Repository = "https://github.com/yourusername/fava-mirato"
 Issues = "https://github.com/yourusername/fava-mirato/issues"
 
 [tool.setuptools]
-packages = ["fava_mirato"]
+packages = ["fava_mirato", "fava_mirato.core"]
 
 [tool.setuptools.package-data]
-fava_mirato = ["templates/**/*", "static/**/*"]
+fava_mirato = ["templates/**/*", "static/**/*", "data/**/*"]
 

@@ -9,7 +9,7 @@ from typing import Dict, Any
 
 from fava.core.query import QueryResultTable, QueryResultText
 
-from .template_dsl import TemplateDefinition, load_templates_from_directory
+from .dsl import TemplateDefinition, load_templates_from_directory
 
 
 @dataclass

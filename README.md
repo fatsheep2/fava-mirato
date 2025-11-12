@@ -294,11 +294,11 @@ templates/my-template/
 
 ### 1. 创建简单的静态模板
 
-在 `fava_mirato/templates/marketplace/` 目录下创建 JSON 文件：
+在 `fava_mirato/data/templates/` 目录下创建 JSON 文件:
 
 ```bash
 # 创建模板文件
-cat > fava_mirato/templates/marketplace/my-template.json << 'EOF'
+cat > fava_mirato/data/templates/my-template.json << 'EOF'
 {
   "id": "my-template",
   "title": "我的模板",
@@ -333,8 +333,8 @@ EOF
 创建模板目录：
 
 ```bash
-mkdir -p fava_mirato/templates/marketplace/my-interactive
-cd fava_mirato/templates/marketplace/my-interactive
+mkdir -p fava_mirato/data/templates/my-interactive
+cd fava_mirato/data/templates/my-interactive
 ```
 
 创建 `manifest.json`：
@@ -379,7 +379,7 @@ cd fava_mirato/templates/marketplace/my-interactive
 创建 `handler.py`：
 
 ```python
-from fava_mirato.template_api import TemplateHandler
+from fava_mirato.core.api import TemplateHandler
 
 class MyInteractiveHandler(TemplateHandler):
     def check_dependencies(self):
@@ -411,12 +411,14 @@ class MyInteractiveHandler(TemplateHandler):
 
 ```
 Fava Mirato
-├── 模板市场核心
-│   ├── 模板注册中心 (template_registry.py)
-│   ├── 模板加载器 (template_loader.py)
-│   ├── 依赖管理器 (dependency_manager.py)
+├── 模板市场核心 (fava_mirato/core/)
+│   ├── 模板注册中心 (registry.py)
+│   ├── 模板加载器 (loader.py)
+│   ├── 依赖管理器 (dependencies.py)
 │   ├── 模板渲染引擎 (marketplace.py)
-│   └── 运行时上下文 (plugin.py)
+│   ├── DSL 解析器 (dsl.py)
+│   ├── 模板 API (api.py)
+│   └── 插件主类 (plugin.py)
 │
 └── 模板集合（可扩展）
     ├── 静态报表模板
@@ -475,8 +477,6 @@ uv run python dev.py sample.bean --debug
 ### 开发指南
 
 详细开发指南请查看 [DEVELOPMENT.md](DEVELOPMENT.md)
-
-架构设计和技术细节请查看 [CLAUDE.md](CLAUDE.md)
 
 ## 项目路线图
 

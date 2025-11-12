@@ -105,7 +105,7 @@ class TemplateRegistry:
 
         # 插件内置模板目录
         self.package_dir = package_dir or (
-            Path(__file__).parent / "templates" / "marketplace"
+            Path(__file__).parent.parent / "data" / "templates"
         )
 
         # 远程仓库列表

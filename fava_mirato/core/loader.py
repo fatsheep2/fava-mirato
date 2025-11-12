@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Dict, Optional, Any
 from dataclasses import dataclass
 
-from .template_dsl import TemplateDefinition, load_template
-from .template_registry import TemplateMetadata
+from .dsl import TemplateDefinition, load_template
+from .registry import TemplateMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -162,7 +162,7 @@ class TemplateLoader:
             spec.loader.exec_module(module)
 
             # 查找 TemplateHandler 的子类
-            from .template_api import TemplateHandler
+            from .api import TemplateHandler
 
             handler_class = None
             for attr_name in dir(module):
