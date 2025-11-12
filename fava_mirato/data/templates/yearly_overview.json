@@ -9,22 +9,22 @@
     {
       "name": "top_spending",
       "description": "年度最大支出账户",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now()) GROUP BY account ORDER BY total DESC LIMIT 1"
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025 GROUP BY account ORDER BY total DESC LIMIT 1"
     },
     {
       "name": "annual_expenses",
       "description": "年度支出总额",
-      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now())"
+      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025"
     },
     {
       "name": "monthly_expenses",
       "description": "月度支出趋势",
-      "bql": "SELECT yearmonth(date) AS month, sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now()) GROUP BY month ORDER BY month"
+      "bql": "SELECT yearmonth(date) AS month, sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025 GROUP BY month ORDER BY month"
     },
     {
       "name": "expense_breakdown",
       "description": "支出构成明细",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now()) GROUP BY account ORDER BY total DESC"
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025 GROUP BY account ORDER BY total DESC"
     }
   ],
   "placeholders": {

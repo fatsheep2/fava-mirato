@@ -1,0 +1,134 @@
+{
+  "id": "asset-update-reminder",
+  "title": "资产更新提醒",
+  "description": "追踪各资产账户的最后更新时间,提醒需要更新的账户",
+  "version": "2.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["assets", "reminder", "maintenance", "tracking"],
+  "type": "static",
+  "queries": [
+    {
+      "name": "asset_accounts_by_date",
+      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account ORDER BY last_update DESC",
+      "description": "资产账户及最后更新时间"
+    },
+    {
+      "name": "stale_accounts_30days",
+      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account HAVING max(date) < date_add(today(), -30) ORDER BY last_update",
+      "description": "30天以上未更新"
+    },
+    {
+      "name": "recent_accounts_7days",
+      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account HAVING max(date) >= date_add(today(), -7) ORDER BY last_update DESC",
+      "description": "7天内更新"
+    },
+    {
+      "name": "attention_accounts_7to30days",
+      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account HAVING max(date) >= date_add(today(), -30) AND max(date) < date_add(today(), -7) ORDER BY last_update",
+      "description": "7-30天未更新"
+    },
+    {
+      "name": "total_assets",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
+      "description": "总资产"
+    },
+    {
+      "name": "asset_count",
+      "bql": "SELECT count(DISTINCT account) AS count WHERE account ~ '^Assets'",
+      "description": "资产账户数量"
+    }
+  ],
+  "placeholders": {
+    "总资产": "total_assets.total",
+    "账户数量": "asset_count.count"
+  },
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 🔔 资产更新提醒",
+      "variant": "normal"
+    },
+    {
+      "type": "alert",
+      "variant": "info",
+      "content": "本报表追踪各资产账户的最后交易日期,帮助您及时发现需要更新的账户。建议定期检查和更新资产余额以确保账本准确性。"
+    },
+    {
+      "type": "text",
+      "content": "## 📊 资产概览",
+      "variant": "normal"
+    },
+    {
+      "type": "metric",
+      "title": "资产账户总数",
+      "value": "{{asset_count.count}}",
+      "helper": "所有资产账户数量"
+    },
+    {
+      "type": "metric",
+      "title": "总资产价值",
+      "value": "{{total_assets.total}}",
+      "helper": "所有资产账户余额总和"
+    },
+    {
+      "type": "text",
+      "content": "## 🚨 需要更新 (30天以上)",
+      "variant": "normal"
+    },
+    {
+      "type": "alert",
+      "variant": "error",
+      "content": "以下账户超过30天未更新,建议尽快检查和更新账户余额"
+    },
+    {
+      "type": "table",
+      "query": "stale_accounts_30days",
+      "columns": ["account", "balance", "last_update"]
+    },
+    {
+      "type": "text",
+      "content": "## ⚠️ 需要关注 (7-30天)",
+      "variant": "normal"
+    },
+    {
+      "type": "alert",
+      "variant": "warning",
+      "content": "以下账户已经7-30天未更新,请留意是否需要更新"
+    },
+    {
+      "type": "table",
+      "query": "attention_accounts_7to30days",
+      "columns": ["account", "balance", "last_update"]
+    },
+    {
+      "type": "text",
+      "content": "## ✅ 最近更新 (7天内)",
+      "variant": "normal"
+    },
+    {
+      "type": "alert",
+      "variant": "success",
+      "content": "以下账户在最近7天内有更新记录"
+    },
+    {
+      "type": "table",
+      "query": "recent_accounts_7days",
+      "columns": ["account", "balance", "last_update"]
+    },
+    {
+      "type": "text",
+      "content": "## 📋 所有资产账户",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "asset_accounts_by_date",
+      "columns": ["account", "balance", "last_update"]
+    },
+    {
+      "type": "alert",
+      "variant": "info",
+      "content": "💡 提示: 定期更新资产账户可以确保财务数据的准确性。建议每周检查一次重要账户,每月全面检查一次所有账户。"
+    }
+  ]
+}

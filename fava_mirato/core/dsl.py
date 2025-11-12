@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Literal, Optional
 import json
 
 
-ComponentType = Literal["text", "metric", "chart", "table", "form", "alert", "loading", "code_block"]
+ComponentType = Literal["text", "metric", "chart", "table", "form", "alert", "loading", "code_block", "grid", "card", "row"]
 ChartType = Literal["line", "bar", "pie", "area", "scatter"]
 TemplateType = Literal["static", "interactive"]
 
@@ -53,6 +53,8 @@ class ChartBlock:
     y_key: str = ""
     series_key: Optional[str] = None
     options: Dict[str, Any] = field(default_factory=dict)
+    height: Optional[str] = None  # 自定义图表高度，如 "500px"
+    echarts_option: Optional[Dict[str, Any]] = None  # 完整的 ECharts 配置
 
 
 @dataclass
@@ -121,7 +123,38 @@ class CodeBlock:
     show_when: Optional[str] = None
 
 
-Component = TextBlock | MetricBlock | ChartBlock | TableBlock | FormBlock | AlertBlock | LoadingBlock | CodeBlock
+@dataclass
+class GridBlock:
+    """网格布局组件"""
+
+    type: Literal["grid"] = "grid"
+    columns: int = 2
+    gap: str = "1rem"
+    items: List[Dict[str, Any]] = field(default_factory=list)
+    show_when: Optional[str] = None
+
+
+@dataclass
+class CardBlock:
+    """卡片组件"""
+
+    type: Literal["card"] = "card"
+    title: Optional[str] = None
+    content: Optional[str] = None
+    children: List[Dict[str, Any]] = field(default_factory=list)
+    show_when: Optional[str] = None
+
+
+@dataclass
+class RowBlock:
+    """行布局组件"""
+
+    type: Literal["row"] = "row"
+    children: List[Dict[str, Any]] = field(default_factory=list)
+    show_when: Optional[str] = None
+
+
+Component = TextBlock | MetricBlock | ChartBlock | TableBlock | FormBlock | AlertBlock | LoadingBlock | CodeBlock | GridBlock | CardBlock | RowBlock
 
 
 @dataclass
@@ -190,6 +223,8 @@ def _load_component(raw: Dict[str, Any]) -> Component:
             y_key=raw.get("y_key", ""),
             series_key=raw.get("series_key"),
             options=raw.get("options", {}),
+            height=raw.get("height"),
+            echarts_option=raw.get("echarts_option"),
         )
     if component_type == "table":
         return TableBlock(
@@ -222,6 +257,25 @@ def _load_component(raw: Dict[str, Any]) -> Component:
             language=raw.get("language", "sql"),
             content=raw.get("content", ""),
             label=raw.get("label"),
+            show_when=raw.get("show_when"),
+        )
+    if component_type == "grid":
+        return GridBlock(
+            columns=raw.get("columns", 2),
+            gap=raw.get("gap", "1rem"),
+            items=raw.get("items", []),
+            show_when=raw.get("show_when"),
+        )
+    if component_type == "card":
+        return CardBlock(
+            title=raw.get("title"),
+            content=raw.get("content"),
+            children=raw.get("children", []),
+            show_when=raw.get("show_when"),
+        )
+    if component_type == "row":
+        return RowBlock(
+            children=raw.get("children", []),
             show_when=raw.get("show_when"),
         )
     raise ValueError(f"未知的组件类型: {component_type}")

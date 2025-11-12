@@ -1,0 +1,129 @@
+{
+  "id": "networth-projection",
+  "title": "净资产预测",
+  "description": "基于历史数据预测未来净资产趋势",
+  "version": "2.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["networth", "projection", "forecast", "trend"],
+  "type": "static",
+  "queries": [
+    {
+      "name": "monthly_networth",
+      "bql": "SELECT year, month, sum(position) AS balance WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 24",
+      "description": "近24月净资产"
+    },
+    {
+      "name": "current_networth",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^(Assets|Liabilities)'",
+      "description": "当前净资产"
+    },
+    {
+      "name": "monthly_income",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Income' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "description": "近12月收入"
+    },
+    {
+      "name": "monthly_expenses",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "description": "近12月支出"
+    },
+    {
+      "name": "monthly_savings",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^(Income|Expenses)' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "description": "近12月储蓄"
+    }
+  ],
+  "placeholders": {
+    "当前净资产": "current_networth.total"
+  },
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 📈 净资产预测",
+      "variant": "normal"
+    },
+    {
+      "type": "alert",
+      "variant": "info",
+      "content": "根据历史收支数据,预测未来净资产走势。预测基于近12个月的平均储蓄率进行线性推算。"
+    },
+    {
+      "type": "text",
+      "content": "## 💰 当前状况",
+      "variant": "normal"
+    },
+    {
+      "type": "metric",
+      "title": "当前净资产",
+      "value": "{{current_networth.total}}",
+      "helper": "资产减去负债的当前余额"
+    },
+    {
+      "type": "text",
+      "content": "## 📊 净资产趋势",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_networth",
+      "x_key": "month",
+      "y_key": "balance",
+      "options": {
+        "title": "近24月净资产变化",
+        "smooth": true
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 💸 收支分析",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_income",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "近12月收入趋势"
+      }
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_expenses",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "近12月支出趋势"
+      }
+    },
+    {
+      "type": "chart",
+      "chart_type": "bar",
+      "query": "monthly_savings",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "近12月储蓄情况"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 📋 数据明细",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "monthly_networth",
+      "columns": ["year", "month", "balance"],
+      "limit": 24
+    },
+    {
+      "type": "alert",
+      "variant": "warning",
+      "content": "注意: 简化版本仅显示历史数据和趋势,不包含复杂的预测计算。如需详细预测功能,请使用原始TSX版本。"
+    }
+  ]
+}

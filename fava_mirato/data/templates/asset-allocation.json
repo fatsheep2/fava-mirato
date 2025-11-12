@@ -1,0 +1,118 @@
+{
+  "id": "asset-allocation",
+  "title": "资产配置分析",
+  "description": "展示资产分布、净资产趋势和各账户余额明细",
+  "version": "2.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["assets", "allocation", "networth", "portfolio"],
+  "type": "static",
+  "queries": [
+    {
+      "name": "asset_distribution",
+      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets' GROUP BY account ORDER BY balance DESC",
+      "description": "资产分布"
+    },
+    {
+      "name": "total_assets",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
+      "description": "总资产"
+    },
+    {
+      "name": "monthly_networth",
+      "bql": "SELECT year, month, sum(position) AS balance WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month ORDER BY year, month",
+      "description": "月度净资产"
+    },
+    {
+      "name": "asset_accounts",
+      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets' GROUP BY account ORDER BY balance DESC LIMIT 20",
+      "description": "资产账户明细"
+    },
+    {
+      "name": "cash_accounts",
+      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets:(Cash|Bank|Checking|Savings)' GROUP BY account ORDER BY balance DESC",
+      "description": "现金类账户"
+    },
+    {
+      "name": "investment_accounts",
+      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets:(Investment|Stock|Bond|Fund)' GROUP BY account ORDER BY balance DESC",
+      "description": "投资类账户"
+    }
+  ],
+  "placeholders": {
+    "总资产": "total_assets.total"
+  },
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 💼 资产配置分析",
+      "variant": "normal"
+    },
+    {
+      "type": "metric",
+      "title": "总资产",
+      "value": "{{total_assets.total}}",
+      "helper": "所有资产账户余额总和"
+    },
+    {
+      "type": "text",
+      "content": "## 📊 资产分布",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "pie",
+      "query": "asset_distribution",
+      "x_key": "account",
+      "y_key": "balance",
+      "options": {
+        "title": "资产账户分布"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 📈 净资产趋势",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_networth",
+      "x_key": "month",
+      "y_key": "balance",
+      "options": {
+        "title": "月度净资产变化"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 💰 现金类资产",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "cash_accounts",
+      "columns": ["account", "balance"]
+    },
+    {
+      "type": "text",
+      "content": "## 📊 投资类资产",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "investment_accounts",
+      "columns": ["account", "balance"]
+    },
+    {
+      "type": "text",
+      "content": "## 📋 所有资产账户",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "asset_accounts",
+      "columns": ["account", "balance"],
+      "limit": 20
+    }
+  ]
+}

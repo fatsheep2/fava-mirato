@@ -1,0 +1,122 @@
+{
+  "id": "financial-overview",
+  "title": "财务总览",
+  "description": "展示资产、负债和收支情况的综合仪表板",
+  "version": "2.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["overview", "dashboard", "assets", "liabilities", "income", "expenses"],
+  "type": "static",
+  "queries": [
+    {
+      "name": "total_assets",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
+      "description": "总资产"
+    },
+    {
+      "name": "total_liabilities",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Liabilities'",
+      "description": "总负债"
+    },
+    {
+      "name": "net_worth",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^(Assets|Liabilities)'",
+      "description": "净资产"
+    },
+    {
+      "name": "monthly_income",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Income' GROUP BY year, month ORDER BY year, month",
+      "description": "月度收入"
+    },
+    {
+      "name": "monthly_expenses",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY year, month ORDER BY year, month",
+      "description": "月度支出"
+    },
+    {
+      "name": "expense_by_category",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY account ORDER BY total DESC LIMIT 10",
+      "description": "支出分类"
+    }
+  ],
+  "placeholders": {
+    "资产总额": "total_assets.total",
+    "负债总额": "total_liabilities.total",
+    "净资产": "net_worth.total"
+  },
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 💰 财务总览",
+      "variant": "normal"
+    },
+    {
+      "type": "text",
+      "content": "当前净资产: <strong>#bql净资产</strong>",
+      "variant": "info"
+    },
+    {
+      "type": "metric",
+      "title": "总资产",
+      "value": "{{total_assets.total}}",
+      "helper": "所有资产账户余额总和"
+    },
+    {
+      "type": "metric",
+      "title": "总负债",
+      "value": "{{total_liabilities.total}}",
+      "helper": "所有负债账户余额总和"
+    },
+    {
+      "type": "metric",
+      "title": "净资产",
+      "value": "{{net_worth.total}}",
+      "helper": "资产减去负债"
+    },
+    {
+      "type": "text",
+      "content": "## 📊 收支趋势",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_income",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "月度收入趋势"
+      }
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_expenses",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "月度支出趋势"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 💳 支出分析",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "pie",
+      "query": "expense_by_category",
+      "x_key": "account",
+      "y_key": "total",
+      "options": {
+        "title": "支出类别分布"
+      }
+    },
+    {
+      "type": "table",
+      "query": "expense_by_category",
+      "columns": ["account", "total"],
+      "limit": 10
+    }
+  ]
+}

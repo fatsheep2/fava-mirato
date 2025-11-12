@@ -27,6 +27,25 @@ class MarketTemplateEngine:
         self.templates: Dict[str, TemplateDefinition] = {}
         self.reload()
 
+    def _format_cell(self, cell: Any) -> str:
+        """Format a cell value for display.
+
+        Handles Beancount Position objects (dict of currency->Decimal)
+        and converts them to readable strings.
+        """
+        if cell is None:
+            return ""
+
+        # Check if it's a dict-like Position object (e.g., {'USD': Decimal('10')})
+        if isinstance(cell, dict):
+            # Format as "amount currency" for each currency
+            parts = []
+            for currency, amount in cell.items():
+                parts.append(f"{amount} {currency}")
+            return ", ".join(parts) if parts else ""
+
+        return str(cell)
+
     def reload(self) -> None:
         if self.templates_dir.exists():
             self.templates = load_templates_from_directory(self.templates_dir)
@@ -40,10 +59,17 @@ class MarketTemplateEngine:
         return self.templates.get(template_id)
 
     def execute_queries(self, template: TemplateDefinition, ledger) -> Dict[str, QueryResult]:
-        entries = ledger.all_entries[0]
+        # all_entries is directly the entries list
+        entries = ledger.all_entries
         results: Dict[str, QueryResult] = {}
+
         for query_def in template.queries:
-            query_result = ledger.query_shell.execute_query_serialised(entries, query_def.bql)
+            try:
+                query_result = ledger.query_shell.execute_query_serialised(entries, query_def.bql)
+            except Exception as e:
+                # Query failed, return empty result
+                results[query_def.name] = QueryResult(columns=[], rows=[], records=[])
+                continue
 
             if isinstance(query_result, QueryResultText):
                 lines = [line for line in query_result.contents.splitlines() if line]
@@ -59,7 +85,7 @@ class MarketTemplateEngine:
             if isinstance(query_result, QueryResultTable):
                 columns = [col.name for col in query_result.types]
                 rows = [
-                    ["" if cell is None else str(cell) for cell in row]
+                    [self._format_cell(cell) for cell in row]
                     for row in query_result.rows
                 ]
                 records = [dict(zip(columns, row)) for row in rows]

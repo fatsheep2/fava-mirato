@@ -3,7 +3,16 @@
 
 {% block title %}Mirato 模板市场{% endblock %}
 
+
 {% block content %}
+{# 检查是否是模板详情页 #}
+{% set template_id = request.args.get('template_id') %}
+
+{% if template_id %}
+  {# 显示模板详情 #}
+  {% include 'mirato_template.html' %}
+{% else %}
+  {# 显示模板市场首页 #}
 {% set all_templates = extension.template_registry.list_all() %}
 {% set tags = [] %}
 {% for template in all_templates %}
@@ -16,6 +25,23 @@
 
 <div class="mirato-marketplace-home">
   <div class="container">
+    <!-- 快速导航栏 -->
+    {% set installed_templates = all_templates | selectattr('installed') | list %}
+    {% if installed_templates %}
+    <div class="quick-nav">
+      <div class="quick-nav-label">📌 快速访问:</div>
+      <div class="quick-nav-items">
+        {% for template in installed_templates %}
+        <a href="{{ url_for('extension_report', extension_name='mirato') }}?template_id={{ template.id }}"
+           class="quick-nav-item"
+           title="{{ template.description }}">
+          {{ template.name }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
     <!-- 头部 -->
     <div class="marketplace-header">
       <h1>🎨 Mirato 模板市场</h1>
@@ -99,9 +125,10 @@
 
         <div class="card-footer">
           {% if template.installed or template.source == 'builtin' %}
-          <button class="btn btn-primary btn-sm" onclick="alert('模板详情页开发中')">
+          <a href="{{ url_for('extension_report', extension_name='mirato') }}?template_id={{ template.id }}"
+             class="btn btn-primary btn-sm">
             查看模板
-          </button>
+          </a>
           {% else %}
           <button class="btn btn-success btn-sm install-btn" data-id="{{ template.id }}">
             安装
@@ -128,10 +155,52 @@
     {% endif %}
   </div>
 </div>
+{% endif %}{# end template_id if/else #}
 
 <style>
 .mirato-marketplace-home {
   padding: 2rem 0;
+}
+
+/* 快速导航栏 */
+.quick-nav {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.quick-nav-label {
+  color: white;
+  font-weight: bold;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.quick-nav-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.quick-nav-item {
+  padding: 0.5rem 1rem;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border-radius: 0.25rem;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  backdrop-filter: blur(10px);
+}
+
+.quick-nav-item:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  color: white;
+  text-decoration: none;
 }
 
 .marketplace-header {
@@ -442,4 +511,476 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 </script>
+
+{# ECharts 加载和图表初始化脚本 - 只在模板详情页执行 #}
+{% if template_id %}
+<script>
+// 标记初始化脚本已执行（用于全局监听器判断）
+window.miratoInitScriptExecuted = true;
+
+// 初始化图表队列（如果不存在）
+window.chartInitQueue = window.chartInitQueue || [];
+
+// 图表初始化函数
+window.initMiratoCharts = function() {
+  if (typeof echarts === 'undefined') {
+    return false;
+  }
+
+  var initializedCharts = window.initializedMiratoCharts || new Set();
+  window.initializedMiratoCharts = initializedCharts;
+  var successCount = 0;
+
+  // 首先处理队列中的初始化函数（来自 mirato_template.html）
+  if (window.chartInitQueue && window.chartInitQueue.length > 0) {
+    while (window.chartInitQueue.length > 0) {
+      var initFn = window.chartInitQueue.shift();
+      try {
+        initFn();
+        successCount++;
+      } catch (e) {
+        console.error('[Mirato] 图表初始化失败:', e);
+      }
+    }
+  }
+
+  // 然后处理通过 DOM 属性方式注册的图表
+  function initChartFromElement(chartElement) {
+    var chartId = chartElement.getAttribute('data-chart-id');
+    if (!chartId || initializedCharts.has(chartId)) {
+      return false;
+    }
+
+    try {
+      var dataStr = chartElement.getAttribute('data-chart-data');
+      var data = JSON.parse(dataStr);
+      var chartType = chartElement.getAttribute('data-chart-type');
+      var xKey = chartElement.getAttribute('data-x-key');
+      var yKey = chartElement.getAttribute('data-y-key');
+      var echartsOptionStr = chartElement.getAttribute('data-echarts-option');
+      var optionsStr = chartElement.getAttribute('data-chart-options');
+
+      var option;
+
+      if (echartsOptionStr) {
+        option = JSON.parse(echartsOptionStr);
+      } else {
+        var chartOptions = optionsStr ? JSON.parse(optionsStr) : {};
+
+        if (chartType === 'pie') {
+          option = {
+            title: { text: chartOptions.title || '', left: 'center' },
+            tooltip: { trigger: 'item' },
+            series: [{
+              name: chartOptions.series_name || chartOptions.title || '',
+              type: 'pie',
+              radius: chartOptions.radius || '50%',
+              data: data.map(function(item) {
+                return { value: parseFloat(item[yKey]) || 0, name: item[xKey] };
+              })
+            }]
+          };
+        } else {
+          option = {
+            title: { text: chartOptions.title || '', left: 'center' },
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: {
+              type: 'category',
+              data: data.map(function(item) { return item[xKey]; }),
+              axisLabel: { rotate: chartOptions.rotate_labels || 0 }
+            },
+            yAxis: { type: 'value' },
+            series: [{
+              name: chartOptions.series_name || chartOptions.title || '',
+              data: data.map(function(item) { return parseFloat(item[yKey]) || 0; }),
+              type: chartType,
+              smooth: chartType === 'line' ? (chartOptions.smooth || false) : undefined
+            }]
+          };
+        }
+      }
+
+      var chart = echarts.init(chartElement);
+      chart.setOption(option);
+
+      window.addEventListener('resize', function() {
+        chart.resize();
+      });
+
+      initializedCharts.add(chartId);
+      return true;
+    } catch (e) {
+      console.error('[Mirato] 图表初始化失败 ' + chartId + ':', e);
+      return false;
+    }
+  }
+
+  var chartElements = document.querySelectorAll('.mirato-chart');
+  for (var i = 0; i < chartElements.length; i++) {
+    if (initChartFromElement(chartElements[i])) {
+      successCount++;
+    }
+  }
+
+  if (successCount > 0) {
+    console.log('[Mirato] 成功初始化 ' + successCount + ' 个图表');
+  }
+  return successCount > 0;
+};
+
+// 加载 ECharts 并初始化图表
+(function() {
+  function tryInit() {
+    if (typeof echarts === 'undefined') {
+      return false;
+    }
+    
+    var queueLength = window.chartInitQueue ? window.chartInitQueue.length : 0;
+    var domCharts = document.querySelectorAll('.mirato-chart').length;
+    var hasCharts = queueLength > 0 || domCharts > 0;
+    
+    if (hasCharts) {
+      window.initMiratoCharts();
+      return true;
+    }
+    return false;
+  }
+
+  function loadAndInit() {
+    if (typeof echarts === 'undefined' && !window.echartsLoadingStarted) {
+      window.echartsLoadingStarted = true;
+      var script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js';
+      script.onload = function() {
+        var attempts = 0;
+        var maxAttempts = 20;
+        var initInterval = setInterval(function() {
+          attempts++;
+          if (tryInit() || attempts >= maxAttempts) {
+            clearInterval(initInterval);
+          }
+        }, 100);
+      };
+      script.onerror = function() {
+        console.error('[Mirato] ECharts 库加载失败');
+      };
+      document.head.appendChild(script);
+    } else if (typeof echarts !== 'undefined') {
+      tryInit();
+    } else {
+      var checkInterval = setInterval(function() {
+        if (typeof echarts !== 'undefined') {
+          clearInterval(checkInterval);
+          tryInit();
+        }
+      }, 100);
+      setTimeout(function() {
+        clearInterval(checkInterval);
+      }, 10000);
+    }
+  }
+
+  if (typeof echarts !== 'undefined') {
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setTimeout(tryInit, 100);
+    } else {
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(tryInit, 100);
+      });
+    }
+  }
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    loadAndInit();
+  } else {
+    document.addEventListener('DOMContentLoaded', loadAndInit);
+  }
+
+  if (typeof MutationObserver !== 'undefined') {
+    var observer = new MutationObserver(function(mutations) {
+      if (typeof echarts !== 'undefined') {
+        var hasNewCharts = false;
+        if (window.chartInitQueue && window.chartInitQueue.length > 0) {
+          hasNewCharts = true;
+        }
+        mutations.forEach(function(mutation) {
+          if (mutation.addedNodes) {
+            for (var i = 0; i < mutation.addedNodes.length; i++) {
+              var node = mutation.addedNodes[i];
+              if (node.nodeType === 1) {
+                if (node.classList && node.classList.contains('mirato-chart')) {
+                  hasNewCharts = true;
+                } else if (node.querySelectorAll) {
+                  var charts = node.querySelectorAll('.mirato-chart');
+                  if (charts.length > 0) {
+                    hasNewCharts = true;
+                  }
+                }
+              }
+            }
+          }
+        });
+        if (hasNewCharts) {
+          setTimeout(tryInit, 50);
+        }
+      }
+    });
+    var targetNode = document.body || document.documentElement;
+    if (targetNode) {
+      observer.observe(targetNode, {
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+})();
+</script>
+{% endif %}{# end template_id check #}
+
+{# 全局监听器：处理通过 AJAX/前端路由加载的页面 #}
+<script>
+(function() {
+  // 确保 initMiratoCharts 函数存在（如果模板详情页脚本没执行，这里定义）
+  if (!window.initMiratoCharts) {
+    window.initMiratoCharts = function() {
+      if (typeof echarts === 'undefined') {
+        return false;
+      }
+
+      var initializedCharts = window.initializedMiratoCharts || new Set();
+      window.initializedMiratoCharts = initializedCharts;
+      var successCount = 0;
+
+      // 首先处理队列中的初始化函数（来自 mirato_template.html）
+      if (window.chartInitQueue && window.chartInitQueue.length > 0) {
+        while (window.chartInitQueue.length > 0) {
+          var initFn = window.chartInitQueue.shift();
+          try {
+            initFn();
+            successCount++;
+          } catch (e) {
+            console.error('[Mirato] 图表初始化失败:', e);
+          }
+        }
+      }
+
+      // 然后处理通过 DOM 属性方式注册的图表
+      function initChartFromElement(chartElement) {
+        var chartId = chartElement.getAttribute('data-chart-id');
+        if (!chartId || initializedCharts.has(chartId)) {
+          return false;
+        }
+
+        try {
+          var dataStr = chartElement.getAttribute('data-chart-data');
+          var data = JSON.parse(dataStr);
+          var chartType = chartElement.getAttribute('data-chart-type');
+          var xKey = chartElement.getAttribute('data-x-key');
+          var yKey = chartElement.getAttribute('data-y-key');
+          var echartsOptionStr = chartElement.getAttribute('data-echarts-option');
+          var optionsStr = chartElement.getAttribute('data-chart-options');
+
+          var option;
+
+          if (echartsOptionStr) {
+            option = JSON.parse(echartsOptionStr);
+          } else {
+            var chartOptions = optionsStr ? JSON.parse(optionsStr) : {};
+
+            if (chartType === 'pie') {
+              option = {
+                title: { text: chartOptions.title || '', left: 'center' },
+                tooltip: { trigger: 'item' },
+                series: [{
+                  name: chartOptions.series_name || chartOptions.title || '',
+                  type: 'pie',
+                  radius: chartOptions.radius || '50%',
+                  data: data.map(function(item) {
+                    return { value: parseFloat(item[yKey]) || 0, name: item[xKey] };
+                  })
+                }]
+              };
+            } else {
+              option = {
+                title: { text: chartOptions.title || '', left: 'center' },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                xAxis: {
+                  type: 'category',
+                  data: data.map(function(item) { return item[xKey]; }),
+                  axisLabel: { rotate: chartOptions.rotate_labels || 0 }
+                },
+                yAxis: { type: 'value' },
+                series: [{
+                  name: chartOptions.series_name || chartOptions.title || '',
+                  data: data.map(function(item) { return parseFloat(item[yKey]) || 0; }),
+                  type: chartType,
+                  smooth: chartType === 'line' ? (chartOptions.smooth || false) : undefined
+                }]
+              };
+            }
+          }
+
+          var chart = echarts.init(chartElement);
+          chart.setOption(option);
+
+          window.addEventListener('resize', function() {
+            chart.resize();
+          });
+
+          initializedCharts.add(chartId);
+          return true;
+        } catch (e) {
+          console.error('[Mirato] 图表初始化失败 ' + chartId + ':', e);
+          return false;
+        }
+      }
+
+      var chartElements = document.querySelectorAll('.mirato-chart');
+      for (var i = 0; i < chartElements.length; i++) {
+        if (initChartFromElement(chartElements[i])) {
+          successCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        console.log('[Mirato] 成功初始化 ' + successCount + ' 个图表');
+      }
+      return successCount > 0;
+    };
+  }
+  
+  // 初始化图表队列（如果不存在）
+  window.chartInitQueue = window.chartInitQueue || [];
+  
+  // 检查当前页面是否是模板详情页
+  function checkAndInit() {
+    var urlParams = new URLSearchParams(window.location.search);
+    var templateId = urlParams.get('template_id');
+    var hasTemplateView = document.querySelector('.mirato-template-view') !== null;
+    var hasCharts = document.querySelectorAll('.mirato-chart').length > 0;
+    
+    // 如果是模板详情页且有图表，但初始化脚本还没执行
+    if (templateId && (hasTemplateView || hasCharts) && !window.miratoInitScriptExecuted) {
+      // 检查 ECharts 是否已加载
+      if (typeof echarts === 'undefined') {
+        // 加载 ECharts
+        if (!window.echartsLoadingStarted) {
+          window.echartsLoadingStarted = true;
+          var script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js';
+          script.onload = function() {
+            setTimeout(function() {
+              if (window.initMiratoCharts) {
+                window.initMiratoCharts();
+              }
+            }, 200);
+          };
+          script.onerror = function() {
+            console.error('[Mirato] ECharts 加载失败');
+          };
+          document.head.appendChild(script);
+        }
+      } else {
+        // ECharts 已加载，检查是否有图表需要初始化
+        var queueLength = window.chartInitQueue ? window.chartInitQueue.length : 0;
+        var chartElements = document.querySelectorAll('.mirato-chart').length;
+        
+        if (queueLength > 0 || chartElements > 0) {
+          // 如果队列为空但 DOM 中有图表元素，等待图表脚本执行
+          if (queueLength === 0 && chartElements > 0) {
+            var attempts = 0;
+            var maxAttempts = 30;
+            var checkInterval = setInterval(function() {
+              attempts++;
+              var currentQueueLength = window.chartInitQueue ? window.chartInitQueue.length : 0;
+              var currentChartElements = document.querySelectorAll('.mirato-chart').length;
+              
+              if (currentQueueLength > 0 || (currentChartElements > 0 && attempts >= 5)) {
+                clearInterval(checkInterval);
+                setTimeout(function() {
+                  if (window.initMiratoCharts) {
+                    window.initMiratoCharts();
+                  }
+                }, 100);
+              } else if (attempts >= maxAttempts) {
+                clearInterval(checkInterval);
+                if (window.initMiratoCharts && currentChartElements > 0) {
+                  setTimeout(function() {
+                    window.initMiratoCharts();
+                  }, 100);
+                }
+              }
+            }, 100);
+          } else {
+            setTimeout(function() {
+              if (window.initMiratoCharts) {
+                window.initMiratoCharts();
+              }
+            }, 200);
+          }
+        }
+      }
+    }
+  }
+  
+  // 立即检查一次
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(checkAndInit, 100);
+    });
+  } else {
+    setTimeout(checkAndInit, 100);
+  }
+  
+  // 使用 MutationObserver 监听内容变化
+  if (typeof MutationObserver !== 'undefined') {
+    var observer = new MutationObserver(function(mutations) {
+      var shouldCheck = false;
+      mutations.forEach(function(mutation) {
+        if (mutation.addedNodes) {
+          for (var i = 0; i < mutation.addedNodes.length; i++) {
+            var node = mutation.addedNodes[i];
+            if (node.nodeType === 1) {
+              if (node.classList && (
+                  node.classList.contains('mirato-template-view') ||
+                  node.classList.contains('mirato-chart') ||
+                  (node.querySelector && (
+                    node.querySelector('.mirato-template-view') ||
+                    node.querySelector('.mirato-chart')
+                  ))
+                )) {
+                shouldCheck = true;
+              }
+            }
+          }
+        }
+      });
+      if (shouldCheck) {
+        setTimeout(checkAndInit, 200);
+      }
+    });
+    var targetNode = document.body || document.documentElement;
+    if (targetNode) {
+      observer.observe(targetNode, {
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+  
+  // 监听 URL 变化（处理前端路由）
+  var lastUrl = window.location.href;
+  setInterval(function() {
+    var currentUrl = window.location.href;
+    if (currentUrl !== lastUrl) {
+      lastUrl = currentUrl;
+      window.miratoInitScriptExecuted = false;
+      setTimeout(checkAndInit, 300);
+    }
+  }, 500);
+})();
+</script>
+
 {% endblock %}

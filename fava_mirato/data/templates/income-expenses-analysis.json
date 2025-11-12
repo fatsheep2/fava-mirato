@@ -1,0 +1,150 @@
+{
+  "id": "income-expenses-analysis",
+  "title": "收支分析",
+  "description": "详细分析收入和支出情况,包括月度趋势、分类统计和对比",
+  "version": "2.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["income", "expenses", "cashflow", "analysis"],
+  "type": "static",
+  "queries": [
+    {
+      "name": "monthly_income",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Income' GROUP BY year, month ORDER BY year, month",
+      "description": "月度收入"
+    },
+    {
+      "name": "monthly_expenses",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY year, month ORDER BY year, month",
+      "description": "月度支出"
+    },
+    {
+      "name": "total_income",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Income'",
+      "description": "总收入"
+    },
+    {
+      "name": "total_expenses",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Expenses'",
+      "description": "总支出"
+    },
+    {
+      "name": "income_by_category",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Income' GROUP BY account ORDER BY total",
+      "description": "收入分类"
+    },
+    {
+      "name": "expenses_by_category",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY account ORDER BY total DESC LIMIT 15",
+      "description": "支出分类"
+    },
+    {
+      "name": "top_expenses",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY account ORDER BY total DESC LIMIT 10",
+      "description": "最大支出项"
+    }
+  ],
+  "placeholders": {
+    "总收入": "total_income.total",
+    "总支出": "total_expenses.total"
+  },
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 💸 收支分析",
+      "variant": "normal"
+    },
+    {
+      "type": "text",
+      "content": "总收入 #bql总收入 | 总支出 #bql总支出",
+      "variant": "info"
+    },
+    {
+      "type": "metric",
+      "title": "总收入",
+      "value": "{{total_income.total}}",
+      "helper": "所有收入账户合计"
+    },
+    {
+      "type": "metric",
+      "title": "总支出",
+      "value": "{{total_expenses.total}}",
+      "helper": "所有支出账户合计"
+    },
+    {
+      "type": "text",
+      "content": "## 📊 月度趋势",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_income",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "月度收入趋势"
+      }
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_expenses",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "月度支出趋势"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 💰 收入来源",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "bar",
+      "query": "income_by_category",
+      "x_key": "account",
+      "y_key": "total",
+      "options": {
+        "title": "收入来源分布"
+      }
+    },
+    {
+      "type": "table",
+      "query": "income_by_category",
+      "columns": ["account", "total"]
+    },
+    {
+      "type": "text",
+      "content": "## 💳 支出分析",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "pie",
+      "query": "top_expenses",
+      "x_key": "account",
+      "y_key": "total",
+      "options": {
+        "title": "主要支出类别 (前10)"
+      }
+    },
+    {
+      "type": "chart",
+      "chart_type": "bar",
+      "query": "expenses_by_category",
+      "x_key": "account",
+      "y_key": "total",
+      "options": {
+        "title": "支出类别对比"
+      }
+    },
+    {
+      "type": "table",
+      "query": "expenses_by_category",
+      "columns": ["account", "total"],
+      "limit": 15
+    }
+  ]
+}

@@ -1,0 +1,578 @@
+{# 这个文件通过 include 方式加载,不需要 extends #}
+{# ECharts 加载和图表初始化已在 mirato.html 中处理 #}
+
+{# 获取模板数据 #}
+{% set template_metadata = extension.template_registry.get_template(template_id) %}
+{% if not template_metadata %}
+  <div class="alert alert-danger">模板未找到: {{ template_id }}</div>
+{% else %}
+  {# 加载模板定义 #}
+  {% set loaded_template = extension.template_loader.load(template_id, template_metadata) %}
+  {% if not loaded_template %}
+    <div class="alert alert-danger">无法加载模板</div>
+  {% else %}
+    {% set template_def = loaded_template.definition %}
+
+    {# 执行所有查询 #}
+    {% set query_results = extension.market_engine.execute_queries(template_def, extension.ledger) %}
+<div class="mirato-template-view">
+  <div class="container">
+    <!-- 头部 -->
+    <div class="template-header">
+      <div class="breadcrumb">
+        <a href="{{ url_for('extension_report', extension_name='mirato') }}">Mirato 市场</a>
+        <span>/</span>
+        <span>{{ template_def.title }}</span>
+      </div>
+
+      <h1>{{ template_def.title }}</h1>
+      <p class="description">{{ template_def.description }}</p>
+
+      <div class="template-meta">
+        {% if template_metadata.author %}
+        <span class="meta-item">👤 {{ template_metadata.author }}</span>
+        {% endif %}
+        <span class="meta-item">📦 v{{ template_metadata.version }}</span>
+        {% if template_metadata.tags %}
+        <span class="meta-item">
+          🏷️ {{ template_metadata.tags|join(', ') }}
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- 模板内容 -->
+    <div class="template-content">
+      {% for component in template_def.layout %}
+        {% if component.type == 'text' %}
+          {% set resolved_content = extension.market_engine.resolve_text(template_def, component.content, query_results) %}
+          <div class="component-text variant-{{ component.variant }}">
+            {{ resolved_content | safe }}
+          </div>
+
+        {% elif component.type == 'metric' %}
+          {% set resolved_value = extension.market_engine.resolve_text(template_def, component.value, query_results) %}
+          <div class="component-metric">
+            <div class="metric-title">{{ component.title }}</div>
+            <div class="metric-value">{{ resolved_value }}</div>
+            {% if component.helper %}
+            <div class="metric-helper">{{ component.helper }}</div>
+            {% endif %}
+          </div>
+
+        {% elif component.type == 'table' %}
+          {% if query_results.get(component.query) %}
+            {% set result = query_results[component.query] %}
+            <div class="component-table">
+              <table class="mirato-table">
+                <thead>
+                  <tr>
+                    {% for col in result.columns %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% set display_rows = result.rows[:component.limit] if component.limit else result.rows %}
+                  {% for row in display_rows %}
+                  <tr>
+                    {% for cell in row %}
+                    <td>{{ cell }}</td>
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              <div class="table-footer">
+                共 {{ result.records|length }} 行数据
+              </div>
+            </div>
+          {% endif %}
+
+        {% elif component.type == 'chart' %}
+          {% if query_results.get(component.query) %}
+            {% set result = query_results[component.query] %}
+            <div class="component-chart">
+              <div id="chart-{{ loop.index }}"
+                   class="chart-container mirato-chart"
+                   data-chart-id="chart-{{ loop.index }}"
+                   data-chart-data="{{ result.records | tojson | forceescape }}"
+                   data-chart-type="{{ component.chart_type }}"
+                   data-x-key="{{ component.x_key }}"
+                   data-y-key="{{ component.y_key }}"
+                   {% if component.echarts_option %}
+                   data-echarts-option="{{ component.echarts_option | tojson | forceescape }}"
+                   {% endif %}
+                   {% if component.options %}
+                   data-chart-options="{{ component.options | tojson | forceescape }}"
+                   {% endif %}
+                   style="{% if component.height %}height: {{ component.height }};{% endif %}">
+              </div>
+              <script>
+                (function() {
+                  const data = {{ result.records | tojson }};
+                  const chartId = 'chart-{{ loop.index }}';
+
+                  // 支持完整的自定义 ECharts 配置
+                  {% if component.echarts_option %}
+                  const option = {{ component.echarts_option | tojson }};
+                  {% else %}
+                  // 默认的简化配置
+                  const option = {
+                    title: {
+                      text: {{ (component.options.title or '') | tojson }},
+                      left: 'center'
+                    },
+                    tooltip: {
+                      trigger: '{% if component.chart_type == "pie" %}item{% else %}axis{% endif %}',
+                      axisPointer: {
+                        type: 'shadow'
+                      }
+                    },
+                    {% if component.chart_type == 'line' or component.chart_type == 'bar' %}
+                    grid: {
+                      left: '3%',
+                      right: '4%',
+                      bottom: '3%',
+                      containLabel: true
+                    },
+                    xAxis: {
+                      type: 'category',
+                      data: data.map(item => item['{{ component.x_key }}']),
+                      axisLabel: {
+                        rotate: {{ component.options.rotate_labels or 0 }}
+                      }
+                    },
+                    yAxis: {
+                      type: 'value'
+                    },
+                    series: [{
+                      name: {{ (component.options.series_name or component.options.title or '') | tojson }},
+                      data: data.map(item => parseFloat(item['{{ component.y_key }}']) || 0),
+                      type: '{{ component.chart_type }}',
+                      {% if component.chart_type == 'line' %}
+                      smooth: {{ component.options.smooth | tojson if component.options.smooth else 'false' }},
+                      {% endif %}
+                      {% if component.options.color %}
+                      itemStyle: {
+                        color: '{{ component.options.color }}'
+                      },
+                      {% endif %}
+                      label: {
+                        show: {{ component.options.show_label | tojson if component.options.show_label else 'false' }}
+                      }
+                    }]
+                    {% elif component.chart_type == 'pie' %}
+                    series: [{
+                      name: {{ (component.options.series_name or component.options.title or '') | tojson }},
+                      type: 'pie',
+                      radius: '{{ component.options.radius or "50%" }}',
+                      center: ['50%', '50%'],
+                      data: data.map(item => ({
+                        name: item['{{ component.x_key }}'],
+                        value: parseFloat(item['{{ component.y_key }}']) || 0
+                      })),
+                      emphasis: {
+                        itemStyle: {
+                          shadowBlur: 10,
+                          shadowOffsetX: 0,
+                          shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                      },
+                      label: {
+                        formatter: '{b}: {c} ({d}%)'
+                      }
+                    }]
+                    {% endif %}
+                  };
+                  {% endif %}
+
+                  // 将图表初始化函数注册到全局队列
+                  window.chartInitQueue = window.chartInitQueue || [];
+                  window.chartInitQueue.push(function() {
+                    const chartDom = document.getElementById(chartId);
+                    if (!chartDom) {
+                      return;
+                    }
+                    try {
+                      if (typeof echarts === 'undefined') {
+                        return;
+                      }
+                      const chart = echarts.init(chartDom);
+                      chart.setOption(option);
+                      window.addEventListener('resize', () => chart.resize());
+                    } catch (e) {
+                      console.error('[Mirato] 图表初始化失败 ' + chartId + ':', e);
+                    }
+                  });
+                  
+                  // 如果 ECharts 已经加载，立即尝试初始化
+                  if (typeof echarts !== 'undefined' && window.initMiratoCharts) {
+                    setTimeout(function() {
+                      window.initMiratoCharts();
+                    }, 10);
+                  }
+                })();
+              </script>
+            </div>
+          {% endif %}
+
+        {% elif component.type == 'grid' %}
+          <div class="component-grid" style="grid-template-columns: repeat({{ component.columns or 2 }}, 1fr); gap: {{ component.gap or '1rem' }};">
+            {% for item in component.items %}
+              <div class="grid-item">
+                {% if item.type == 'metric' %}
+                  {% set resolved_value = extension.market_engine.resolve_text(template_def, item.value, query_results) %}
+                  <div class="component-metric">
+                    <div class="metric-title">{{ item.title }}</div>
+                    <div class="metric-value">{{ resolved_value }}</div>
+                    {% if item.helper %}
+                    <div class="metric-helper">{{ item.helper }}</div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+
+        {% elif component.type == 'card' %}
+          <div class="component-card">
+            {% if component.title %}
+            <div class="card-header">
+              <h3>{{ component.title }}</h3>
+            </div>
+            {% endif %}
+            <div class="card-body">
+              {% if component.content %}
+                {% set resolved_content = extension.market_engine.resolve_text(template_def, component.content, query_results) %}
+                {{ resolved_content | safe }}
+              {% endif %}
+
+              {% if component.children %}
+                {% for child in component.children %}
+                  {# 递归渲染子组件 - 简化版本,只支持基本类型 #}
+                  {% if child.type == 'text' %}
+                    {% set resolved_content = extension.market_engine.resolve_text(template_def, child.content, query_results) %}
+                    <div class="component-text variant-{{ child.variant }}">
+                      {{ resolved_content | safe }}
+                    </div>
+                  {% elif child.type == 'metric' %}
+                    {% set resolved_value = extension.market_engine.resolve_text(template_def, child.value, query_results) %}
+                    <div class="component-metric">
+                      <div class="metric-title">{{ child.title }}</div>
+                      <div class="metric-value">{{ resolved_value }}</div>
+                      {% if child.helper %}
+                      <div class="metric-helper">{{ child.helper }}</div>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+            </div>
+          </div>
+
+        {% elif component.type == 'row' %}
+          <div class="component-row">
+            {% for child in component.children %}
+              <div class="row-item" style="{% if child.width %}flex: 0 0 {{ child.width }};{% endif %}">
+                {# 简化递归渲染 #}
+                {% if child.type == 'metric' %}
+                  {% set resolved_value = extension.market_engine.resolve_text(template_def, child.value, query_results) %}
+                  <div class="component-metric">
+                    <div class="metric-title">{{ child.title }}</div>
+                    <div class="metric-value">{{ resolved_value }}</div>
+                    {% if child.helper %}
+                    <div class="metric-helper">{{ child.helper }}</div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+
+        {% elif component.type == 'alert' %}
+          <div class="component-alert alert-{{ component.variant }}">
+            {{ component.content }}
+          </div>
+
+        {% elif component.type == 'code_block' %}
+          <div class="component-code">
+            {% if component.label %}
+            <div class="code-label">{{ component.label }}</div>
+            {% endif %}
+            <pre><code class="language-{{ component.language }}">{{ component.content }}</code></pre>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- 返回按钮 -->
+    <div class="template-actions">
+      <a href="{{ url_for('extension_report', extension_name='mirato') }}" class="btn btn-secondary">
+        ← 返回市场
+      </a>
+    </div>
+  </div>
+</div>
+
+<style>
+.mirato-template-view {
+  padding: 2rem 0;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.template-header {
+  margin-bottom: 2rem;
+}
+
+.breadcrumb {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 1rem;
+}
+
+.breadcrumb a {
+  color: #007bff;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.breadcrumb span {
+  margin: 0 0.5rem;
+}
+
+.template-header h1 {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.template-header .description {
+  font-size: 1.1rem;
+  color: #666;
+  margin-bottom: 1rem;
+}
+
+.template-meta {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.9rem;
+  color: #888;
+}
+
+.template-content {
+  margin-bottom: 2rem;
+}
+
+.component-text {
+  margin-bottom: 1.5rem;
+  line-height: 1.6;
+}
+
+.component-text.variant-muted {
+  color: #666;
+}
+
+.component-text.variant-info {
+  color: #17a2b8;
+}
+
+.component-text.variant-warning {
+  color: #ffc107;
+}
+
+.component-metric {
+  background: #f8f9fa;
+  border-left: 4px solid #007bff;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-radius: 0.25rem;
+}
+
+.metric-title {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+
+.metric-value {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 0.25rem;
+}
+
+.metric-helper {
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.component-table {
+  margin-bottom: 2rem;
+  overflow-x: auto;
+}
+
+.mirato-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.mirato-table th,
+.mirato-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.mirato-table th {
+  background: #f8f9fa;
+  font-weight: bold;
+  position: sticky;
+  top: 0;
+}
+
+.mirato-table tbody tr:hover {
+  background: #f8f9fa;
+}
+
+.table-footer {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.component-chart {
+  margin-bottom: 2rem;
+}
+
+.chart-container {
+  width: 100%;
+  height: 400px;
+}
+
+.component-alert {
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  border-radius: 0.25rem;
+  border-left: 4px solid;
+}
+
+.alert-info {
+  background: #d1ecf1;
+  border-color: #17a2b8;
+  color: #0c5460;
+}
+
+.alert-warning {
+  background: #fff3cd;
+  border-color: #ffc107;
+  color: #856404;
+}
+
+.alert-error {
+  background: #f8d7da;
+  border-color: #dc3545;
+  color: #721c24;
+}
+
+.alert-success {
+  background: #d4edda;
+  border-color: #28a745;
+  color: #155724;
+}
+
+.component-code {
+  margin-bottom: 2rem;
+}
+
+.code-label {
+  background: #f8f9fa;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #dee2e6;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.component-code pre {
+  background: #f8f9fa;
+  padding: 1rem;
+  border-radius: 0.25rem;
+  overflow-x: auto;
+  margin: 0;
+}
+
+.component-code code {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 0.9rem;
+}
+
+.template-actions {
+  padding-top: 2rem;
+  border-top: 1px solid #dee2e6;
+}
+
+/* Grid 布局 */
+.component-grid {
+  display: grid;
+  margin-bottom: 2rem;
+}
+
+.grid-item {
+  min-width: 0;
+}
+
+/* Card 组件 */
+.component-card {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 2rem;
+  overflow: hidden;
+}
+
+.component-card .card-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 1rem 1.5rem;
+  border-bottom: none;
+}
+
+.component-card .card-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.component-card .card-body {
+  padding: 1.5rem;
+}
+
+.component-card .component-metric {
+  margin-bottom: 0;
+  background: transparent;
+  border-left: none;
+  padding: 1rem 0;
+}
+
+/* Row 布局 */
+.component-row {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.row-item {
+  flex: 1;
+  min-width: 200px;
+}
+</style>
+
+{# 图表初始化脚本已移至 mirato.html #}
+
+  {% endif %}{# end loaded_template check #}
+{% endif %}{# end template_metadata check #}

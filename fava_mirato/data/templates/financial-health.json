@@ -1,0 +1,167 @@
+{
+  "id": "financial-health",
+  "title": "财务健康度",
+  "description": "评估财务健康状况,包括储蓄率、资产负债比、流动性等关键指标",
+  "version": "2.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["health", "metrics", "ratio", "savings"],
+  "type": "static",
+  "queries": [
+    {
+      "name": "total_assets",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
+      "description": "总资产"
+    },
+    {
+      "name": "total_liabilities",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Liabilities'",
+      "description": "总负债"
+    },
+    {
+      "name": "liquid_assets",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets:(Cash|Bank|Checking|Savings)'",
+      "description": "流动资产"
+    },
+    {
+      "name": "monthly_income",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Income' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "description": "近12月收入"
+    },
+    {
+      "name": "monthly_expenses",
+      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "description": "近12月支出"
+    },
+    {
+      "name": "recent_income",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Income' AND year = year(today()) AND month >= month(today()) - 3",
+      "description": "最近3月收入"
+    },
+    {
+      "name": "recent_expenses",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Expenses' AND year = year(today()) AND month >= month(today()) - 3",
+      "description": "最近3月支出"
+    },
+    {
+      "name": "net_worth",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^(Assets|Liabilities)'",
+      "description": "净资产"
+    },
+    {
+      "name": "investment_assets",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets:(Investment|Stock|Bond|Fund)'",
+      "description": "投资资产"
+    }
+  ],
+  "placeholders": {
+    "净资产": "net_worth.total",
+    "总资产": "total_assets.total",
+    "流动资产": "liquid_assets.total"
+  },
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 🏥 财务健康度",
+      "variant": "normal"
+    },
+    {
+      "type": "alert",
+      "variant": "info",
+      "content": "本报表通过多个关键指标评估您的财务健康状况"
+    },
+    {
+      "type": "text",
+      "content": "## 💪 核心指标",
+      "variant": "normal"
+    },
+    {
+      "type": "metric",
+      "title": "净资产",
+      "value": "{{net_worth.total}}",
+      "helper": "总资产减去总负债"
+    },
+    {
+      "type": "metric",
+      "title": "总资产",
+      "value": "{{total_assets.total}}",
+      "helper": "所有资产账户余额"
+    },
+    {
+      "type": "metric",
+      "title": "总负债",
+      "value": "{{total_liabilities.total}}",
+      "helper": "所有负债账户余额"
+    },
+    {
+      "type": "metric",
+      "title": "流动资产",
+      "value": "{{liquid_assets.total}}",
+      "helper": "现金和银行存款"
+    },
+    {
+      "type": "metric",
+      "title": "投资资产",
+      "value": "{{investment_assets.total}}",
+      "helper": "股票、基金等投资"
+    },
+    {
+      "type": "text",
+      "content": "## 📊 收支健康度",
+      "variant": "normal"
+    },
+    {
+      "type": "metric",
+      "title": "近3月收入",
+      "value": "{{recent_income.total}}",
+      "helper": "最近3个月的收入总和"
+    },
+    {
+      "type": "metric",
+      "title": "近3月支出",
+      "value": "{{recent_expenses.total}}",
+      "helper": "最近3个月的支出总和"
+    },
+    {
+      "type": "text",
+      "content": "## 📈 趋势分析",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_income",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "近12月收入趋势"
+      }
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_expenses",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "近12月支出趋势"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 📋 数据明细",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "monthly_income",
+      "columns": ["year", "month", "total"],
+      "limit": 12
+    },
+    {
+      "type": "table",
+      "query": "monthly_expenses",
+      "columns": ["year", "month", "total"],
+      "limit": 12
+    }
+  ]
+}

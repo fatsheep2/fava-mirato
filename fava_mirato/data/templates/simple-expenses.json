@@ -9,12 +9,12 @@
   "queries": [
     {
       "name": "total_expenses",
-      "bql": "SELECT account, sum(number) AS total WHERE account ~ 'Expenses' GROUP BY account ORDER BY total DESC LIMIT 10",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' GROUP BY account ORDER BY total DESC LIMIT 10",
       "description": "获取前10大支出账户"
     },
     {
       "name": "expenses_sum",
-      "bql": "SELECT sum(number) AS total WHERE account ~ 'Expenses'",
+      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses'",
       "description": "获取总支出"
     }
   ],
