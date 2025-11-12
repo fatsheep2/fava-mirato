@@ -1,0 +1,5 @@
+include README.md
+include LICENSE
+recursive-include fava_mirato/templates *.yaml *.yml *.json
+recursive-include fava_mirato/static *.js *.css
+

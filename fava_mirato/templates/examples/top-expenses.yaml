@@ -1,0 +1,13 @@
+name: 最大支出项
+description: 找出最大的支出项
+category: expense
+bql: |
+  SELECT 
+    account,
+    sum(number) as total
+  WHERE account ~ 'Expenses'
+  GROUP BY account
+  ORDER BY total DESC
+  LIMIT 10
+variables: {}
+

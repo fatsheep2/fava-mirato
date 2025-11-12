@@ -1,0 +1,32 @@
+{
+  "id": "welcome",
+  "title": "欢迎使用 Mirato",
+  "description": "Fava Mirato 模板市场欢迎页面",
+  "version": "1.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["demo", "welcome"],
+  "type": "static",
+  "queries": [],
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 🎉 欢迎使用 Fava Mirato！\n\n这是一个模板市场平台，让你可以轻松创建和分享 Beancount 财务报表。",
+      "variant": "normal"
+    },
+    {
+      "type": "alert",
+      "variant": "info",
+      "content": "💡 提示：你可以从模板市场安装更多报表模板，或者创建自己的模板！"
+    },
+    {
+      "type": "text",
+      "content": "## 功能特性\n\n- 📦 模板市场：浏览和安装标准化报表模板\n- 🎨 组件化：支持文本、指标、图表、表格等多种组件\n- 🔗 数据绑定：BQL 查询结果自动填充到组件\n- 📊 ECharts 集成：丰富的图表可视化\n- 🤖 AI 支持：可选的 AI 功能（需要 Ollama）",
+      "variant": "normal"
+    },
+    {
+      "type": "text",
+      "content": "## 快速开始\n\n1. 浏览模板市场，找到你需要的模板\n2. 点击安装按钮（如果是远程模板）\n3. 打开模板查看财务报表\n4. 根据需要自定义模板参数\n\n祝你使用愉快！",
+      "variant": "muted"
+    }
+  ]
+}

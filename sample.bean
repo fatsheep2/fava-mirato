@@ -1,0 +1,9 @@
+option "title" "Sample"
+option "operating_currency" "USD"
+
+2010-01-01 open Assets:Cash USD
+2010-01-01 open Expenses:Food USD
+2010-01-02 * "Lunch"
+  Assets:Cash  -10 USD
+  Expenses:Food  10 USD
+2010-01-03 custom "fava-extension" "fava_mirato"

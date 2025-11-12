@@ -1,0 +1,15 @@
+name: 账户余额查询
+description: 查询指定账户的余额
+category: account
+bql: |
+  SELECT account, sum(number) as balance
+  WHERE account ~ '{{account_pattern}}'
+  GROUP BY account
+  ORDER BY balance DESC
+variables:
+  account_pattern:
+    type: string
+    description: 账户模式（支持正则表达式）
+    default: "Expenses"
+    example: "Expenses:Food"
+

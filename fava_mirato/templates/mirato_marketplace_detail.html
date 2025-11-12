@@ -1,0 +1,219 @@
+{% extends "_layout.html" %}
+
+{% block title %}{{ template.title }}{% endblock %}
+
+{% block content %}
+<div class="mirato-template-detail">
+  <a class="mirato-back" href="/{{ bfile.strip('/') }}/mirato/templates/">← 返回模板列表</a>
+  <h1>{{ template.title }}</h1>
+  <p class="mirato-desc">{{ template.description }}</p>
+
+  <div class="mirato-info">
+    <span>版本：{{ template.version }}</span>
+    {% if template.author %}
+      <span>作者：{{ template.author }}</span>
+    {% endif %}
+    {% if template.tags %}
+      <span>
+        标签：
+        {% for tag in template.tags %}
+          <span class="mirato-tag">{{ tag }}</span>
+        {% endfor %}
+      </span>
+    {% endif %}
+  </div>
+
+  <div class="mirato-blocks">
+    {% for block in blocks %}
+      {% if block.type == 'text' %}
+        <div class="mirato-block mirato-block-text mirato-text-{{ block.variant }}">
+          <p>{{ block.content | safe }}</p>
+        </div>
+      {% elif block.type == 'metric' %}
+        <div class="mirato-block mirato-block-metric">
+          <div class="mirato-metric-title">{{ block.title | safe }}</div>
+          <div class="mirato-metric-value">{{ block.value | safe }}</div>
+          {% if block.helper %}
+          <div class="mirato-metric-helper">{{ block.helper | safe }}</div>
+          {% endif %}
+        </div>
+      {% elif block.type == 'chart' %}
+        <div class="mirato-block mirato-block-chart">
+          <h3>{{ block.options.title or '图表' }}</h3>
+          {% if block.rows %}
+            <table class="mirato-preview-table">
+              <thead>
+                <tr>
+                  {% for col in block.columns %}
+                    <th>{{ col }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in block.rows[:5] %}
+                  <tr>
+                    {% for cell in row %}
+                      <td>{{ cell }}</td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            <div class="mirato-chart-placeholder">
+              <div>图表类型：{{ block.chart_type }}</div>
+              <div>数据源：{{ block.query }}</div>
+              <div>字段：{{ block.x_key }} → {{ block.y_key }}</div>
+            </div>
+          {% else %}
+            <div class="mirato-empty">没有数据</div>
+          {% endif %}
+        </div>
+      {% elif block.type == 'table' %}
+        <div class="mirato-block">
+          <h3>数据表：{{ block.query }}</h3>
+          {% if block.rows %}
+            <table class="mirato-preview-table">
+              <thead>
+                <tr>
+                  {% for col in block.columns %}
+                    <th>{{ col }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in block.rows[:block.limit or 20] %}
+                  <tr>
+                    {% for cell in row %}
+                      <td>{{ cell }}</td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="mirato-empty">没有数据</div>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+
+<style>
+.mirato-template-detail {
+  padding: 20px;
+}
+
+.mirato-back {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #3a6bff;
+  text-decoration: none;
+}
+
+.mirato-desc {
+  color: #555;
+  margin-bottom: 12px;
+}
+
+.mirato-info {
+  display: flex;
+  gap: 16px;
+  color: #666;
+  font-size: 13px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.mirato-tag {
+  display: inline-block;
+  margin-left: 6px;
+  background: #f2f2f2;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.mirato-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mirato-block {
+  padding: 16px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.mirato-block-text p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.mirato-text-muted {
+  color: #666;
+}
+
+.mirato-text-info {
+  color: #2c6dff;
+}
+
+.mirato-text-warning {
+  color: #b15a00;
+}
+
+.mirato-block-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mirato-metric-title {
+  font-size: 14px;
+  color: #666;
+}
+
+.mirato-metric-value {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.mirato-metric-helper {
+  font-size: 12px;
+  color: #888;
+}
+
+.mirato-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.mirato-preview-table th,
+.mirato-preview-table td {
+  border: 1px solid #eee;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.mirato-chart-placeholder {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed #ccc;
+  background: #fafafa;
+  color: #666;
+  font-size: 13px;
+}
+
+.mirato-empty {
+  padding: 24px;
+  text-align: center;
+  color: #888;
+  border: 1px dashed #ccc;
+  border-radius: 6px;
+  background: #fafafa;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,483 @@
+{% extends "_layout.html" %}
+
+{% block title %}Mirato - {{ _('Dashboard') }}{% endblock %}
+
+{% block content %}
+{% set slug = extension.current_slug().strip('/') %}
+{% set templates = extension.market_engine.list_templates() if extension.market_engine else [] %}
+<div class="mirato-container">
+  <div class="mirato-header">
+    <h1>Mirato 模板与查询中心</h1>
+    <p class="mirato-subtitle">模板市场提供标准化报表，底部保留高级 BQL 工具。</p>
+  </div>
+
+  <div class="mirato-marketplace-section">
+    <div class="mirato-marketplace-header">
+      <div>
+        <h2>模板市场</h2>
+        <p class="mirato-marketplace-desc">精选模板快速套用，也可进入页面查看更多详情与数据预览。</p>
+      </div>
+      <a class="mirato-btn mirato-btn-primary" href="/{{ slug }}/mirato/templates/">
+        查看全部模板
+      </a>
+    </div>
+
+    {% if templates %}
+    <div class="mirato-template-grid">
+      {% for tpl in templates[:6] %}
+      <a class="mirato-card" href="/{{ slug }}/mirato/templates/{{ tpl.id }}">
+        <div class="mirato-card-header">
+          <h3>{{ tpl.title }}</h3>
+          <span class="mirato-badge">v{{ tpl.version }}</span>
+        </div>
+        <p class="mirato-card-desc">{{ tpl.description }}</p>
+        {% if tpl.tags %}
+        <div class="mirato-tags">
+          {% for tag in tpl.tags %}
+          <span class="mirato-tag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="mirato-empty">
+      <p>暂时没有模板，请稍后再试。</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="mirato-layout">
+    <!-- 左侧面板 -->
+    <div class="mirato-sidebar">
+      <div class="mirato-panel">
+        <h3>查询编辑器</h3>
+        <div class="mirato-tabs">
+          <button class="mirato-tab active" data-tab="editor">编辑器</button>
+          <button class="mirato-tab" data-tab="templates">模板</button>
+        </div>
+        
+        <div class="mirato-tab-content active" id="tab-editor">
+          <textarea 
+            id="bql-editor" 
+            class="mirato-editor"
+            placeholder="输入 BQL 查询...&#10;&#10;示例：&#10;SELECT account, sum(number) WHERE account ~ 'Expenses' GROUP BY account ORDER BY sum(number) DESC"
+          ></textarea>
+          <div class="mirato-editor-actions">
+            <button id="btn-execute" class="mirato-btn mirato-btn-primary">执行查询</button>
+            <button id="btn-clear" class="mirato-btn">清空</button>
+            <button id="btn-ai-optimize" class="mirato-btn mirato-btn-secondary" title="AI 优化查询">
+              <span>🤖</span> AI 优化
+            </button>
+          </div>
+        </div>
+
+        <div class="mirato-tab-content" id="tab-templates">
+          <div class="mirato-template-search">
+            <input 
+              type="text" 
+              id="template-search" 
+              placeholder="搜索模板..."
+              class="mirato-input"
+            />
+          </div>
+          <div id="template-list" class="mirato-template-list">
+            <div class="mirato-loading">加载模板中...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mirato-panel">
+        <h3>账户信息</h3>
+        <div id="account-info" class="mirato-account-info">
+          <div class="mirato-loading">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="mirato-main">
+      <div class="mirato-panel">
+        <div class="mirato-panel-header">
+          <h3>查询结果</h3>
+          <div class="mirato-panel-actions">
+            <select id="chart-type" class="mirato-select">
+              <option value="">选择图表类型</option>
+              <option value="line">折线图</option>
+              <option value="bar">柱状图</option>
+              <option value="pie">饼图</option>
+              <option value="scatter">散点图</option>
+              <option value="table">表格</option>
+            </select>
+            <button id="btn-ai-suggest-chart" class="mirato-btn mirato-btn-secondary" title="AI 建议图表类型">
+              🤖 建议
+            </button>
+            <button id="btn-ai-describe" class="mirato-btn mirato-btn-secondary" title="AI 生成描述">
+              🤖 描述
+            </button>
+          </div>
+        </div>
+        
+        <div id="query-result" class="mirato-result">
+          <div class="mirato-empty-state">
+            <p>在左侧输入 BQL 查询并执行，查看结果</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="ai-insights" class="mirato-panel" style="display: none;">
+        <h3>AI 洞察</h3>
+        <div id="ai-content" class="mirato-ai-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 样式 -->
+<style>
+.mirato-container {
+  padding: 20px;
+  max-width: 100%;
+}
+
+.mirato-header {
+  margin-bottom: 20px;
+}
+
+.mirato-header h1 {
+  margin: 0 0 5px 0;
+  font-size: 24px;
+}
+
+.mirato-subtitle {
+  color: #666;
+  margin: 0;
+}
+
+.mirato-marketplace-section {
+  margin-bottom: 32px;
+  padding: 20px;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+}
+
+.mirato-marketplace-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.mirato-marketplace-header h2 {
+  margin: 0 0 8px 0;
+}
+
+.mirato-marketplace-desc {
+  margin: 0;
+  color: #666;
+}
+
+.mirato-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.mirato-card {
+  display: block;
+  padding: 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  background: #fff;
+  transition: box-shadow 0.2s ease;
+}
+
+.mirato-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.mirato-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mirato-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f0f4ff;
+  color: #3a6bff;
+}
+
+.mirato-card-desc {
+  font-size: 14px;
+  color: #555;
+  min-height: 48px;
+}
+
+.mirato-tags {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mirato-tag {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f2f2f2;
+}
+
+.mirato-empty {
+  padding: 40px;
+  border: 1px dashed #ccc;
+  border-radius: 8px;
+  text-align: center;
+  color: #888;
+}
+
+.mirato-layout {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: 20px;
+}
+
+.mirato-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mirato-panel {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 15px;
+}
+
+.mirato-panel h3 {
+  margin: 0 0 15px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mirato-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.mirato-panel-header h3 {
+  margin: 0;
+}
+
+.mirato-panel-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.mirato-tabs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #ddd;
+}
+
+.mirato-tab {
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.mirato-tab.active {
+  border-bottom-color: #007bff;
+  color: #007bff;
+}
+
+.mirato-tab-content {
+  display: none;
+}
+
+.mirato-tab-content.active {
+  display: block;
+}
+
+.mirato-editor {
+  width: 100%;
+  min-height: 200px;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 13px;
+  resize: vertical;
+  margin-bottom: 10px;
+}
+
+.mirato-editor-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.mirato-btn {
+  padding: 8px 16px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.mirato-btn:hover {
+  background: #f5f5f5;
+}
+
+.mirato-btn-primary {
+  background: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+.mirato-btn-primary:hover {
+  background: #0056b3;
+}
+
+.mirato-btn-secondary {
+  background: #6c757d;
+  color: white;
+  border-color: #6c757d;
+}
+
+.mirato-btn-secondary:hover {
+  background: #545b62;
+}
+
+.mirato-input,
+.mirato-select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.mirato-template-search {
+  margin-bottom: 15px;
+}
+
+.mirato-template-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.mirato-template-item {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.mirato-template-item:hover {
+  background: #f5f5f5;
+}
+
+.mirato-template-item h4 {
+  margin: 0 0 5px 0;
+  font-size: 14px;
+}
+
+.mirato-template-item p {
+  margin: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+.mirato-account-info {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.mirato-account-item {
+  padding: 5px 0;
+  font-size: 13px;
+  cursor: pointer;
+  color: #007bff;
+}
+
+.mirato-account-item:hover {
+  text-decoration: underline;
+}
+
+.mirato-result {
+  min-height: 400px;
+}
+
+.mirato-empty-state {
+  text-align: center;
+  padding: 40px;
+  color: #999;
+}
+
+.mirato-loading {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+}
+
+.mirato-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mirato-table th,
+.mirato-table td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+}
+
+.mirato-table th {
+  background: #f5f5f5;
+  font-weight: 600;
+}
+
+.mirato-chart {
+  width: 100%;
+  height: 400px;
+}
+
+.mirato-ai-content {
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+@media (max-width: 1200px) {
+  .mirato-layout {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<!-- JavaScript -->
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script src="/mirato/static/mirato.js"></script>
+{% endblock %}
+

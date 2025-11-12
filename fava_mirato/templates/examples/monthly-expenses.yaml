@@ -1,0 +1,14 @@
+name: 月度支出统计
+description: 按月份统计支出
+category: expense
+bql: |
+  SELECT 
+    year(date) as year,
+    month(date) as month,
+    account,
+    sum(number) as total
+  WHERE account ~ 'Expenses'
+  GROUP BY year, month, account
+  ORDER BY year DESC, month DESC, total DESC
+variables: {}
+

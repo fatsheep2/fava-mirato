@@ -1,0 +1,251 @@
+{% extends "layout.html" %}
+{% set active_page = 'mirato' %}
+
+{% block title %}{{ template.name }} - 依赖缺失{% endblock %}
+
+{% block content %}
+<div class="mirato-deps-missing">
+  <div class="container">
+    <div class="header">
+      <h1>⚠️ 模板依赖未满足</h1>
+      <p>模板 <strong>{{ template.name }}</strong> 需要以下依赖才能运行：</p>
+    </div>
+
+    <!-- 缺失的必需依赖 -->
+    {% if deps_result.missing %}
+    <div class="missing-deps section">
+      <h2>❌ 缺失的必需依赖</h2>
+      <div class="dep-list">
+        {% for dep in deps_result.missing %}
+        <div class="dep-item error">
+          <div class="dep-header">
+            <h3>{{ dep.name }}</h3>
+            <span class="dep-type">{{ dep.type }}</span>
+          </div>
+
+          {% if dep.error %}
+          <p class="dep-error">{{ dep.error }}</p>
+          {% endif %}
+
+          {% if dep.install_command %}
+          <div class="install-command">
+            <strong>安装命令：</strong>
+            <code>{{ dep.install_command }}</code>
+            <button class="btn btn-sm copy-btn" data-copy="{{ dep.install_command }}">
+              复制
+            </button>
+          </div>
+          {% endif %}
+
+          {% if dep.install_guide %}
+          <div class="install-guide">
+            <strong>安装指南：</strong>
+            <a href="{{ dep.install_guide }}" target="_blank">{{ dep.install_guide }}</a>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 缺失的可选依赖 -->
+    {% if deps_result.optional_missing %}
+    <div class="optional-deps section">
+      <h2>⚠️ 缺失的可选依赖</h2>
+      <p class="note">这些依赖是可选的，模板可以在没有它们的情况下运行，但某些功能可能不可用。</p>
+
+      <div class="dep-list">
+        {% for dep in deps_result.optional_missing %}
+        <div class="dep-item warning">
+          <div class="dep-header">
+            <h3>{{ dep.name }}</h3>
+            <span class="dep-type">{{ dep.type }}</span>
+          </div>
+
+          {% if dep.install_command %}
+          <div class="install-command">
+            <strong>安装命令：</strong>
+            <code>{{ dep.install_command }}</code>
+            <button class="btn btn-sm copy-btn" data-copy="{{ dep.install_command }}">
+              复制
+            </button>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 已满足的依赖 -->
+    {% if deps_result.satisfied %}
+    <div class="satisfied-deps section">
+      <h2>✅ 已满足的依赖</h2>
+      <div class="dep-list">
+        {% for dep in deps_result.satisfied %}
+        <div class="dep-item success">
+          <div class="dep-header">
+            <h3>{{ dep.name }}</h3>
+            {% if dep.version %}
+            <span class="version">v{{ dep.version }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 操作按钮 -->
+    <div class="actions">
+      <a href="{{ url_for('mirato_home', bfile=bfile) }}" class="btn btn-secondary">
+        返回市场
+      </a>
+      <button id="recheck-deps" class="btn btn-primary">
+        重新检查依赖
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+.mirato-deps-missing {
+  padding: 2rem 0;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.section {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: #f8f9fa;
+  border-radius: 0.5rem;
+}
+
+.section h2 {
+  margin-top: 0;
+}
+
+.note {
+  color: #666;
+  font-style: italic;
+}
+
+.dep-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dep-item {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border-left: 4px solid;
+}
+
+.dep-item.error {
+  background: #fff5f5;
+  border-left-color: #dc3545;
+}
+
+.dep-item.warning {
+  background: #fffbf0;
+  border-left-color: #ffc107;
+}
+
+.dep-item.success {
+  background: #f0fff4;
+  border-left-color: #28a745;
+}
+
+.dep-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.dep-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.dep-type {
+  padding: 0.25rem 0.5rem;
+  background: rgba(0,0,0,0.1);
+  border-radius: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.dep-error {
+  color: #dc3545;
+  margin: 0.5rem 0;
+}
+
+.install-command {
+  margin: 0.5rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.install-command code {
+  flex: 1;
+  padding: 0.5rem;
+  background: #f1f1f1;
+  border-radius: 0.25rem;
+  font-family: monospace;
+}
+
+.install-guide {
+  margin: 0.5rem 0;
+}
+
+.install-guide a {
+  color: #007bff;
+  text-decoration: none;
+}
+
+.install-guide a:hover {
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.version {
+  color: #28a745;
+  font-weight: bold;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 复制按钮
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const text = this.dataset.copy;
+      navigator.clipboard.writeText(text).then(() => {
+        this.textContent = '已复制！';
+        setTimeout(() => {
+          this.textContent = '复制';
+        }, 2000);
+      });
+    });
+  });
+
+  // 重新检查依赖
+  document.getElementById('recheck-deps')?.addEventListener('click', function() {
+    location.reload();
+  });
+});
+</script>
+{% endblock %}

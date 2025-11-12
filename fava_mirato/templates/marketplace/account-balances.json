@@ -1,0 +1,80 @@
+{
+  "id": "account-balances",
+  "title": "账户余额总览",
+  "description": "显示所有账户的当前余额，按账户类型分组",
+  "version": "1.0.0",
+  "author": "Fava Mirato Team",
+  "tags": ["balance", "accounts", "overview"],
+  "type": "static",
+  "queries": [
+    {
+      "name": "assets",
+      "bql": "SELECT account, sum(convert(position, 'CNY')) AS balance WHERE account ~ 'Assets' GROUP BY account ORDER BY balance DESC",
+      "description": "资产账户余额"
+    },
+    {
+      "name": "liabilities",
+      "bql": "SELECT account, sum(convert(position, 'CNY')) AS balance WHERE account ~ 'Liabilities' GROUP BY account ORDER BY balance DESC",
+      "description": "负债账户余额"
+    },
+    {
+      "name": "total_assets",
+      "bql": "SELECT sum(convert(position, 'CNY')) AS total WHERE account ~ 'Assets'",
+      "description": "总资产"
+    },
+    {
+      "name": "total_liabilities",
+      "bql": "SELECT sum(convert(position, 'CNY')) AS total WHERE account ~ 'Liabilities'",
+      "description": "总负债"
+    }
+  ],
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 💼 账户余额总览",
+      "variant": "normal"
+    },
+    {
+      "type": "metric",
+      "title": "总资产",
+      "value": "{{total_assets.total}}",
+      "helper": "所有资产账户余额总和"
+    },
+    {
+      "type": "metric",
+      "title": "总负债",
+      "value": "{{total_liabilities.total}}",
+      "helper": "所有负债账户余额总和"
+    },
+    {
+      "type": "text",
+      "content": "## 📈 资产账户",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "assets",
+      "columns": ["account", "balance"]
+    },
+    {
+      "type": "chart",
+      "chart_type": "bar",
+      "query": "assets",
+      "x_key": "account",
+      "y_key": "balance",
+      "options": {
+        "title": "资产分布"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 📉 负债账户",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "liabilities",
+      "columns": ["account", "balance"]
+    }
+  ]
+}

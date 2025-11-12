@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fava-mirato"
+version = "0.1.0"
+description = "一个灵活的 Fava 插件，支持 BQL 查询、云端模板市场和 AI 报表生成"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [
+    {name = "Your Name", email = "your.email@example.com"},
+]
+keywords = ["beancount", "fava", "plugin", "bql", "echarts", "dashboard"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+
+dependencies = [
+    "fava>=1.24",
+    "beancount>=2.3",
+    "requests>=2.31.0",
+    "pyyaml>=6.0",
+    "aiohttp>=3.9.0",
+]
+
+[project.optional-dependencies]
+ollama = [
+    "ollama>=0.1.0",
+]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/yourusername/fava-mirato"
+Repository = "https://github.com/yourusername/fava-mirato"
+Issues = "https://github.com/yourusername/fava-mirato/issues"
+
+[tool.setuptools]
+packages = ["fava_mirato"]
+
+[tool.setuptools.package-data]
+fava_mirato = ["templates/**/*", "static/**/*"]
+

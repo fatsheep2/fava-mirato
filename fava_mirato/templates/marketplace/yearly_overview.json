@@ -1,0 +1,63 @@
+{
+  "id": "yearly/overview",
+  "title": "年度概览（示例）",
+  "description": "快速查看本年度的支出亮点、关键指标和趋势图。",
+  "author": "Mirato Team",
+  "version": "0.1.0",
+  "tags": ["年度", "支出", "趋势"],
+  "queries": [
+    {
+      "name": "top_spending",
+      "description": "年度最大支出账户",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now()) GROUP BY account ORDER BY total DESC LIMIT 1"
+    },
+    {
+      "name": "annual_expenses",
+      "description": "年度支出总额",
+      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now())"
+    },
+    {
+      "name": "monthly_expenses",
+      "description": "月度支出趋势",
+      "bql": "SELECT yearmonth(date) AS month, sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now()) GROUP BY month ORDER BY month"
+    },
+    {
+      "name": "expense_breakdown",
+      "description": "支出构成明细",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year(date) = year(now()) GROUP BY account ORDER BY total DESC"
+    }
+  ],
+  "placeholders": {
+    "支出最多的账户": "top_spending.account",
+    "支出金额": "top_spending.total"
+  },
+  "layout": [
+    {
+      "type": "text",
+      "variant": "info",
+      "content": "今年支出最多的项目是 <strong>#bql支出最多的账户</strong>，总计 #bql支出金额。"
+    },
+    {
+      "type": "metric",
+      "title": "年度支出总额",
+      "value": "{{annual_expenses.total}}",
+      "helper": "来自所有 Expenses 账户的合计"
+    },
+    {
+      "type": "chart",
+      "chart_type": "line",
+      "query": "monthly_expenses",
+      "x_key": "month",
+      "y_key": "total",
+      "options": {
+        "title": "月度支出趋势"
+      }
+    },
+    {
+      "type": "table",
+      "query": "expense_breakdown",
+      "columns": ["account", "total"],
+      "limit": 10
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run python:*)",
+      "Bash(chmod:*)",
+      "Bash(./test_fix.sh:*)",
+      "Bash(curl -s http://127.0.0.1:5001/sample/extension/mirato/)",
+      "Bash(find:*)",
+      "Bash(uv pip install:*)",
+      "Bash(curl:*)",
+      "Bash(/dev/null)",
+      "Bash(pkill:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -1,0 +1,445 @@
+{% extends "_layout.html" %}
+{% set active_page = 'mirato' %}
+
+{% block title %}Mirato 模板市场{% endblock %}
+
+{% block content %}
+{% set all_templates = extension.template_registry.list_all() %}
+{% set tags = [] %}
+{% for template in all_templates %}
+  {% for tag in template.tags %}
+    {% if tag not in tags %}
+      {% set _ = tags.append(tag) %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
+<div class="mirato-marketplace-home">
+  <div class="container">
+    <!-- 头部 -->
+    <div class="marketplace-header">
+      <h1>🎨 Mirato 模板市场</h1>
+      <p class="subtitle">浏览、安装和使用标准化的 Beancount 财务报表模板</p>
+    </div>
+
+    <!-- 搜索和过滤 -->
+    <div class="marketplace-filters">
+      <div class="search-box">
+        <input
+          type="text"
+          id="template-search"
+          placeholder="搜索模板..."
+          class="form-control"
+        />
+      </div>
+
+      <div class="filter-buttons">
+        <button class="btn btn-sm" data-filter="all">全部</button>
+        <button class="btn btn-sm" data-filter="installed">已安装</button>
+        <button class="btn btn-sm" data-filter="remote">可用</button>
+      </div>
+
+      <div class="sync-button">
+        <button id="sync-templates" class="btn btn-primary">
+          🔄 同步远程模板
+        </button>
+      </div>
+    </div>
+
+    <!-- 标签过滤 -->
+    {% if tags %}
+    <div class="tag-filters">
+      <span>标签：</span>
+      {% for tag in tags|sort %}
+      <button class="tag-btn" data-tag="{{ tag }}">{{ tag }}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 模板列表 -->
+    <div id="template-grid" class="template-grid">
+      {% for template in all_templates %}
+      <div class="template-card"
+           data-id="{{ template.id }}"
+           data-tags="{{ template.tags|join(',') }}"
+           data-source="{{ template.source }}"
+           data-installed="{{ template.installed }}">
+        <div class="card-header">
+          <h3>{{ template.name }}</h3>
+          <div class="badges">
+            {% if template.installed %}
+            <span class="badge badge-success">已安装</span>
+            {% endif %}
+            {% if template.source == 'builtin' %}
+            <span class="badge badge-info">内置</span>
+            {% elif template.source == 'remote' %}
+            <span class="badge badge-warning">远程</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card-body">
+          <p class="description">{{ template.description }}</p>
+
+          <div class="metadata">
+            {% if template.author %}
+            <span class="author">👤 {{ template.author }}</span>
+            {% endif %}
+            <span class="version">v{{ template.version }}</span>
+          </div>
+
+          {% if template.tags %}
+          <div class="tags">
+            {% for tag in template.tags %}
+            <span class="tag">{{ tag }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="card-footer">
+          {% if template.installed or template.source == 'builtin' %}
+          <button class="btn btn-primary btn-sm" onclick="alert('模板详情页开发中')">
+            查看模板
+          </button>
+          {% else %}
+          <button class="btn btn-success btn-sm install-btn" data-id="{{ template.id }}">
+            安装
+          </button>
+          {% endif %}
+
+          {% if template.installed and template.source != 'builtin' %}
+          <button class="btn btn-danger btn-sm uninstall-btn" data-id="{{ template.id }}">
+            卸载
+          </button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if not all_templates %}
+    <div class="empty-state">
+      <p>暂无可用模板</p>
+      <button id="sync-templates-empty" class="btn btn-primary">
+        同步远程模板
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.mirato-marketplace-home {
+  padding: 2rem 0;
+}
+
+.marketplace-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.marketplace-header h1 {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.marketplace-header .subtitle {
+  color: #666;
+  font-size: 1.1rem;
+}
+
+.marketplace-filters {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  align-items: center;
+}
+
+.search-box {
+  flex: 1;
+}
+
+.filter-buttons, .sync-button {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tag-filters {
+  margin-bottom: 1.5rem;
+}
+
+.tag-btn {
+  margin: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #ddd;
+  background: white;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+
+.tag-btn.active {
+  background: #007bff;
+  color: white;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.template-card {
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  transition: box-shadow 0.3s;
+}
+
+.template-card:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.template-card .card-header {
+  padding: 1rem;
+  background: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.template-card .card-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.template-card .card-body {
+  padding: 1rem;
+}
+
+.template-card .description {
+  color: #666;
+  margin-bottom: 1rem;
+}
+
+.template-card .metadata {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.9rem;
+  color: #888;
+  margin-bottom: 0.5rem;
+}
+
+.template-card .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.template-card .tag {
+  padding: 0.25rem 0.5rem;
+  background: #e9ecef;
+  border-radius: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.template-card .card-footer {
+  padding: 1rem;
+  background: #f8f9fa;
+  border-top: 1px solid #ddd;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem;
+  color: #666;
+}
+
+.badges {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.badge {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.badge-info {
+  background: #17a2b8;
+  color: white;
+}
+
+.badge-warning {
+  background: #ffc107;
+  color: #333;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 搜索功能
+  const searchInput = document.getElementById('template-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', function(e) {
+      const query = e.target.value.toLowerCase();
+      filterTemplates({ search: query });
+    });
+  }
+
+  // 过滤按钮
+  document.querySelectorAll('.filter-buttons button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const filter = this.dataset.filter;
+      filterTemplates({ filter });
+    });
+  });
+
+  // 标签过滤
+  document.querySelectorAll('.tag-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      this.classList.toggle('active');
+      const activeTags = Array.from(document.querySelectorAll('.tag-btn.active'))
+        .map(b => b.dataset.tag);
+      filterTemplates({ tags: activeTags });
+    });
+  });
+
+  // 同步按钮
+  document.querySelectorAll('#sync-templates, #sync-templates-empty').forEach(btn => {
+    btn.addEventListener('click', async function() {
+      this.disabled = true;
+      this.textContent = '同步中...';
+
+      try {
+        const response = await fetch('/mirato/api/templates/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          alert(`同步成功！同步了 ${result.data.length} 个模板`);
+          location.reload();
+        } else {
+          alert('同步失败: ' + result.error);
+        }
+      } catch (e) {
+        alert('同步失败: ' + e.message);
+      } finally {
+        this.disabled = false;
+        this.textContent = '🔄 同步远程模板';
+      }
+    });
+  });
+
+  // 安装按钮
+  document.querySelectorAll('.install-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+      const templateId = this.dataset.id;
+      this.disabled = true;
+      this.textContent = '安装中...';
+
+      try {
+        const response = await fetch('/mirato/api/templates/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ template_id: templateId })
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          alert('安装成功！');
+          location.reload();
+        } else {
+          alert('安装失败: ' + result.error);
+        }
+      } catch (e) {
+        alert('安装失败: ' + e.message);
+      } finally {
+        this.disabled = false;
+        this.textContent = '安装';
+      }
+    });
+  });
+
+  // 卸载按钮
+  document.querySelectorAll('.uninstall-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+      const templateId = this.dataset.id;
+      if (!confirm('确定要卸载这个模板吗？')) return;
+
+      this.disabled = true;
+      this.textContent = '卸载中...';
+
+      try {
+        const response = await fetch('/mirato/api/templates/uninstall', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ template_id: templateId })
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          alert('卸载成功！');
+          location.reload();
+        } else {
+          alert('卸载失败: ' + result.error);
+        }
+      } catch (e) {
+        alert('卸载失败: ' + e.message);
+      } finally {
+        this.disabled = false;
+        this.textContent = '卸载';
+      }
+    });
+  });
+
+  function filterTemplates(options = {}) {
+    const cards = document.querySelectorAll('.template-card');
+
+    cards.forEach(card => {
+      let show = true;
+
+      // 搜索过滤
+      if (options.search) {
+        const text = card.textContent.toLowerCase();
+        if (!text.includes(options.search)) {
+          show = false;
+        }
+      }
+
+      // 状态过滤
+      if (options.filter) {
+        if (options.filter === 'installed' && card.dataset.installed !== 'True') {
+          show = false;
+        } else if (options.filter === 'remote' && card.dataset.source !== 'remote') {
+          show = false;
+        }
+      }
+
+      // 标签过滤
+      if (options.tags && options.tags.length > 0) {
+        const cardTags = card.dataset.tags.split(',');
+        const hasTag = options.tags.some(tag => cardTags.includes(tag));
+        if (!hasTag) {
+          show = false;
+        }
+      }
+
+      card.style.display = show ? '' : 'none';
+    });
+  }
+});
+</script>
+{% endblock %}
