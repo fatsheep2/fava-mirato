@@ -110,8 +110,26 @@ class MarketTemplateEngine:
         template: TemplateDefinition | None,
         text: str,
         query_results: Dict[str, QueryResult],
+        i18n_manager=None,
+        language: str = "zh_CN",
     ) -> str:
         output = text
+        
+        # 处理 i18n 键值替换 {{i18n.key}}
+        if i18n_manager:
+            i18n_pattern = re.compile(r"\{\{i18n\.([A-Za-z0-9_\.]+)\}\}")
+            def replace_i18n(match: re.Match[str]) -> str:
+                i18n_key = match.group(1)
+                # 尝试从模板的 i18n 配置获取
+                if template and hasattr(template, 'i18n') and template.i18n:
+                    template_i18n = template.i18n.get(language, {})
+                    if i18n_key in template_i18n:
+                        return template_i18n[i18n_key]
+                # 从全局 i18n 获取
+                return i18n_manager.translate(i18n_key, default=match.group(0))
+            output = i18n_pattern.sub(replace_i18n, output)
+        
+        # 处理查询结果占位符 {{query.field}}
         for key, result in query_results.items():
             if not result.records:
                 continue

@@ -4,6 +4,7 @@
   "description": "详细分析收入和支出情况,包括月度趋势、分类统计和对比",
   "version": "2.0.0",
   "author": "Fava Mirato Team",
+  "category": "analysis",
   "tags": ["income", "expenses", "cashflow", "analysis", "detailed"],
   "type": "static",
   "queries": [

@@ -4,6 +4,7 @@
   "description": "展示新功能:自定义ECharts配置、Card组件、Grid布局等",
   "version": "3.0.0",
   "author": "Fava Mirato Team",
+  "category": "dashboard",
   "tags": ["demo", "enhanced", "echarts", "layout"],
   "type": "static",
   "queries": [

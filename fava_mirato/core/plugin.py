@@ -13,6 +13,9 @@ from fava_mirato.core.registry import TemplateRegistry
 from fava_mirato.core.loader import TemplateLoader
 from fava_mirato.core.dependencies import DependencyManager
 from fava_mirato.core.api import TemplateContext
+from fava_mirato.core.i18n import I18nManager
+from fava_mirato.core.config import ConfigManager
+from fava_mirato.core.routes import register_routes
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +40,22 @@ class MiratoExtension(FavaExtensionBase):
         self.dependency_manager: Optional[DependencyManager] = None
         self.market_engine: Optional[MarketTemplateEngine] = None
         self.template_context: Optional[TemplateContext] = None
+        self.i18n: Optional[I18nManager] = None
+        self.config: Optional[ConfigManager] = None
 
         # 缓存
         self._setup_done = False
+        
+        # 尝试在初始化时注册路由（如果应用上下文可用）
+        try:
+            from flask import has_app_context, current_app
+            if has_app_context():
+                try:
+                    register_routes(self)
+                except Exception as e:
+                    logger.debug(f"Could not register routes in __init__ (will try later): {e}")
+        except Exception:
+            pass  # 如果无法导入或检查，稍后再试
 
     def _ensure_template_loader(self, template_dir: Path) -> None:
         """确保插件模板目录被 Flask/Jinja 加载"""
@@ -86,9 +102,70 @@ class MiratoExtension(FavaExtensionBase):
             template_repos = self._get_config("template_repos", [])
             package_dir = Path(__file__).parent.parent / "data" / "templates"
 
+            # 获取项目目录（beancount 文件所在目录）
+            project_dir = None
+            if hasattr(self.ledger, 'beancount_file') and self.ledger.beancount_file:
+                project_dir = Path(self.ledger.beancount_file).parent
+            elif hasattr(self.ledger, 'source_path') and self.ledger.source_path:
+                project_dir = Path(self.ledger.source_path).parent
+            else:
+                # 尝试从 Fava 配置获取
+                try:
+                    from flask import current_app
+                    if hasattr(current_app, 'config'):
+                        beancount_file = current_app.config.get('BEANCOUNT_FILE')
+                        if beancount_file:
+                            project_dir = Path(beancount_file).parent
+                except Exception:
+                    pass
+
+            # 初始化配置管理器
+            self.config = ConfigManager(project_dir=project_dir)
+            
+            # 初始化 i18n 管理器
+            # 从 Fava 获取语言设置（优先）
+            language = "zh_CN"  # 默认值
+            try:
+                from flask import current_app
+                if hasattr(current_app, 'config'):
+                    # 尝试多种方式获取语言
+                    fava_language = (
+                        current_app.config.get('LANGUAGE') or
+                        current_app.config.get('language') or
+                        getattr(current_app, 'language', None)
+                    )
+                    if fava_language:
+                        language = fava_language
+                    # 尝试从 ledger 获取
+                    elif hasattr(self.ledger, 'options') and hasattr(self.ledger.options, 'language'):
+                        language = self.ledger.options.language
+                    # 尝试从 Fava 的全局配置获取
+                    elif hasattr(current_app, 'jinja_env') and hasattr(current_app.jinja_env, 'globals'):
+                        if 'language' in current_app.jinja_env.globals:
+                            language = current_app.jinja_env.globals['language']
+            except Exception as e:
+                logger.debug(f"Failed to get language from Fava: {e}")
+            
+            # 如果还是默认值，尝试从 config 获取
+            if language == "zh_CN":
+                language = self._get_config("language") or self.config.get_setting("language", "zh_CN")
+            
+            # 标准化语言代码（zh_CN -> zh_CN, zh -> zh_CN）
+            if language.startswith('zh'):
+                language = 'zh_CN'
+            elif language.startswith('en'):
+                language = 'en_US'
+            
+            self.i18n = I18nManager(default_language=language)
+            self.i18n.set_language(language)
+            logger.info(f"Initialized i18n with language: {language}")
+
             # 初始化核心组件
             self.template_registry = TemplateRegistry(
-                package_dir=package_dir, remote_repos=template_repos
+                package_dir=package_dir, 
+                remote_repos=template_repos,
+                project_dir=project_dir,
+                config=self.config  # 传递配置管理器用于依赖跟踪
             )
             self.template_loader = TemplateLoader()
             self.dependency_manager = DependencyManager()
@@ -109,6 +186,13 @@ class MiratoExtension(FavaExtensionBase):
             self.market_engine = MarketTemplateEngine(marketplace_dir)
             self._ensure_template_loader(template_root)
 
+            # 注册 API 路由（需要在 Flask 应用上下文中）
+            try:
+                register_routes(self)
+            except Exception as e:
+                logger.error(f"Failed to register API routes: {e}", exc_info=True)
+                # 不抛出异常，让其他功能继续工作
+
             logger.info("Fava Mirato core components initialized!")
         except Exception as e:
             logger.error(f"Failed to initialize Fava Mirato: {e}")
@@ -124,6 +208,13 @@ class MiratoExtension(FavaExtensionBase):
             # 初始化核心组件（需要在有 Flask 应用上下文时）
             if self.template_registry is None:
                 self._initialize_components()
+
+            # 确保路由已注册（在 after_load_file 中再次尝试注册）
+            try:
+                from fava_mirato.core.routes import register_routes
+                register_routes(self)
+            except Exception as e:
+                logger.warning(f"Route registration in after_load_file failed (may already be registered): {e}")
 
             self._setup_done = True
             logger.info("Fava Mirato initialized successfully!")

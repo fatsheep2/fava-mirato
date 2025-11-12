@@ -1,6 +1,22 @@
 {# 这个文件通过 include 方式加载,不需要 extends #}
 {# ECharts 加载和图表初始化已在 mirato.html 中处理 #}
 
+{# 获取语言和 i18n #}
+{% set i18n = extension.i18n %}
+{% if language is not defined %}
+  {% set language = i18n.get_language() if i18n else 'zh_CN' %}
+{% endif %}
+{# 标准化语言代码 #}
+{% set lang_prefix = language[:2] if language|length >= 2 else language %}
+{% if lang_prefix == 'zh' %}
+  {% set language = 'zh_CN' %}
+{% elif lang_prefix == 'en' %}
+  {% set language = 'en_US' %}
+{% endif %}
+{% if i18n %}
+  {% set _ = i18n.set_language(language) %}
+{% endif %}
+
 {# 获取模板数据 #}
 {% set template_metadata = extension.template_registry.get_template(template_id) %}
 {% if not template_metadata %}
@@ -20,13 +36,13 @@
     <!-- 头部 -->
     <div class="template-header">
       <div class="breadcrumb">
-        <a href="{{ url_for('extension_report', extension_name='mirato') }}">Mirato 市场</a>
+        <a href="{{ url_for('extension_report', extension_name='mirato') }}">{{ i18n.translate('marketplace.title') if i18n else 'Mirato 模板市场' }}</a>
         <span>/</span>
-        <span>{{ template_def.title }}</span>
+        <span>{{ template_metadata.get_localized_name(language) }}</span>
       </div>
 
-      <h1>{{ template_def.title }}</h1>
-      <p class="description">{{ template_def.description }}</p>
+      <h1>{{ template_metadata.get_localized_name(language) }}</h1>
+      <p class="description">{{ template_metadata.get_localized_description(language) }}</p>
 
       <div class="template-meta">
         {% if template_metadata.author %}
@@ -45,13 +61,13 @@
     <div class="template-content">
       {% for component in template_def.layout %}
         {% if component.type == 'text' %}
-          {% set resolved_content = extension.market_engine.resolve_text(template_def, component.content, query_results) %}
+          {% set resolved_content = extension.market_engine.resolve_text(template_def, component.content, query_results, i18n, language) %}
           <div class="component-text variant-{{ component.variant }}">
             {{ resolved_content | safe }}
           </div>
 
         {% elif component.type == 'metric' %}
-          {% set resolved_value = extension.market_engine.resolve_text(template_def, component.value, query_results) %}
+          {% set resolved_value = extension.market_engine.resolve_text(template_def, component.value, query_results, i18n, language) %}
           <div class="component-metric">
             <div class="metric-title">{{ component.title }}</div>
             <div class="metric-value">{{ resolved_value }}</div>
@@ -244,7 +260,7 @@
             {% endif %}
             <div class="card-body">
               {% if component.content %}
-                {% set resolved_content = extension.market_engine.resolve_text(template_def, component.content, query_results) %}
+                {% set resolved_content = extension.market_engine.resolve_text(template_def, component.content, query_results, i18n, language) %}
                 {{ resolved_content | safe }}
               {% endif %}
 
@@ -252,12 +268,12 @@
                 {% for child in component.children %}
                   {# 递归渲染子组件 - 简化版本,只支持基本类型 #}
                   {% if child.type == 'text' %}
-                    {% set resolved_content = extension.market_engine.resolve_text(template_def, child.content, query_results) %}
+                    {% set resolved_content = extension.market_engine.resolve_text(template_def, child.content, query_results, i18n, language) %}
                     <div class="component-text variant-{{ child.variant }}">
                       {{ resolved_content | safe }}
                     </div>
                   {% elif child.type == 'metric' %}
-                    {% set resolved_value = extension.market_engine.resolve_text(template_def, child.value, query_results) %}
+                    {% set resolved_value = extension.market_engine.resolve_text(template_def, child.value, query_results, i18n, language) %}
                     <div class="component-metric">
                       <div class="metric-title">{{ child.title }}</div>
                       <div class="metric-value">{{ resolved_value }}</div>
@@ -277,7 +293,7 @@
               <div class="row-item" style="{% if child.width %}flex: 0 0 {{ child.width }};{% endif %}">
                 {# 简化递归渲染 #}
                 {% if child.type == 'metric' %}
-                  {% set resolved_value = extension.market_engine.resolve_text(template_def, child.value, query_results) %}
+                  {% set resolved_value = extension.market_engine.resolve_text(template_def, child.value, query_results, i18n, language) %}
                   <div class="component-metric">
                     <div class="metric-title">{{ child.title }}</div>
                     <div class="metric-value">{{ resolved_value }}</div>
@@ -309,7 +325,7 @@
     <!-- 返回按钮 -->
     <div class="template-actions">
       <a href="{{ url_for('extension_report', extension_name='mirato') }}" class="btn btn-secondary">
-        ← 返回市场
+        ← {{ i18n.translate('marketplace.title') if i18n else '返回市场' }}
       </a>
     </div>
   </div>

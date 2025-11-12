@@ -4,6 +4,7 @@
   "description": "基于历史数据预测未来净资产趋势",
   "version": "2.0.0",
   "author": "Fava Mirato Team",
+  "category": "analysis",
   "tags": ["networth", "projection", "forecast", "trend", "analysis"],
   "type": "static",
   "queries": [

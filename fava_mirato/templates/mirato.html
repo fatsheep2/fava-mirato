@@ -1,7 +1,7 @@
 {% extends "_layout.html" %}
 {% set active_page = 'mirato' %}
 
-{% block title %}Mirato 模板市场{% endblock %}
+{% block title %}{% set i18n = extension.i18n %}{{ i18n.translate('marketplace.title') if i18n else 'Mirato 模板市场' }}{% endblock %}
 
 
 {% block content %}
@@ -14,6 +14,24 @@
 {% else %}
   {# 显示模板市场首页 #}
 {% set all_templates = extension.template_registry.list_all() %}
+{% set i18n = extension.i18n %}
+{# 优先使用 Fava 提供的 language 变量 #}
+{% if language is not defined %}
+  {% set language = i18n.get_language() if i18n else 'zh_CN' %}
+{% endif %}
+{# 标准化语言代码 #}
+{% set lang_prefix = language[:2] if language|length >= 2 else language %}
+{% if lang_prefix == 'zh' %}
+  {% set language = 'zh_CN' %}
+{% elif lang_prefix == 'en' %}
+  {% set language = 'en_US' %}
+{% endif %}
+{# 确保 i18n 使用正确的语言 #}
+{% if i18n %}
+  {% set _ = i18n.set_language(language) %}
+{% endif %}
+{# 调试：输出当前语言（可以在浏览器控制台查看） #}
+<script>console.log('[Mirato i18n] Current language:', '{{ language }}');</script>
 {% set tags = [] %}
 {% for template in all_templates %}
   {% for tag in template.tags %}
@@ -29,13 +47,19 @@
     {% set installed_templates = all_templates | selectattr('installed') | list %}
     {% if installed_templates %}
     <div class="quick-nav">
-      <div class="quick-nav-label">📌 快速访问:</div>
-      <div class="quick-nav-items">
+      <div class="quick-nav-header">
+        <div class="quick-nav-label">📌 {{ i18n.translate('marketplace.quick_access') if i18n else '快速访问' }}:</div>
+        <button id="save-quick-access-order" class="btn btn-sm btn-secondary" style="display: none;">{{ i18n.translate('marketplace.save_order') if i18n else '保存排序' }}</button>
+      </div>
+      <div class="quick-nav-items" id="quick-nav-items" data-sortable="true">
         {% for template in installed_templates %}
         <a href="{{ url_for('extension_report', extension_name='mirato') }}?template_id={{ template.id }}"
            class="quick-nav-item"
-           title="{{ template.description }}">
-          {{ template.name }}
+           data-template-id="{{ template.id }}"
+           draggable="true"
+           title="{{ template.get_localized_description(language) }}">
+          <span class="drag-handle">☰</span>
+          <span class="template-name">{{ template.get_localized_name(language) }}</span>
         </a>
         {% endfor %}
       </div>
@@ -44,31 +68,31 @@
 
     <!-- 头部 -->
     <div class="marketplace-header">
-      <h1>🎨 Mirato 模板市场</h1>
-      <p class="subtitle">浏览、安装和使用标准化的 Beancount 财务报表模板</p>
+      <h1>🎨 {{ i18n.translate('marketplace.title') if i18n else 'Mirato 模板市场' }}</h1>
+      <p class="subtitle">{{ i18n.translate('marketplace.subtitle') if i18n else '浏览、安装和使用标准化的 Beancount 财务报表模板' }}</p>
     </div>
 
     <!-- 欢迎信息 -->
     <div class="welcome-section">
       <div class="welcome-card">
-        <h2>🎉 欢迎使用 Fava Mirato！</h2>
-        <p>这是一个模板市场平台，让你可以轻松创建和分享 Beancount 财务报表。</p>
+        <h2>🎉 {{ i18n.translate('marketplace.welcome.title') if i18n else '欢迎使用 Fava Mirato！' }}</h2>
+        <p>{{ i18n.translate('marketplace.welcome.description') if i18n else '这是一个模板市场平台，让你可以轻松创建和分享 Beancount 财务报表。' }}</p>
         <div class="welcome-features">
           <div class="feature-item">
-            <strong>📦 模板市场</strong>
-            <span>浏览和安装标准化报表模板</span>
+            <strong>📦 {{ i18n.translate('marketplace.welcome.features.marketplace') if i18n else '模板市场' }}</strong>
+            <span>{{ i18n.translate('marketplace.welcome.features.marketplace_desc') if i18n else '浏览和安装标准化报表模板' }}</span>
           </div>
           <div class="feature-item">
-            <strong>🎨 组件化</strong>
-            <span>支持文本、指标、图表、表格等多种组件</span>
+            <strong>🎨 {{ i18n.translate('marketplace.welcome.features.components') if i18n else '组件化' }}</strong>
+            <span>{{ i18n.translate('marketplace.welcome.features.components_desc') if i18n else '支持文本、指标、图表、表格等多种组件' }}</span>
           </div>
           <div class="feature-item">
-            <strong>🔗 数据绑定</strong>
-            <span>BQL 查询结果自动填充到组件</span>
+            <strong>🔗 {{ i18n.translate('marketplace.welcome.features.data_binding') if i18n else '数据绑定' }}</strong>
+            <span>{{ i18n.translate('marketplace.welcome.features.data_binding_desc') if i18n else 'BQL 查询结果自动填充到组件' }}</span>
           </div>
           <div class="feature-item">
-            <strong>📊 ECharts 集成</strong>
-            <span>丰富的图表可视化</span>
+            <strong>📊 {{ i18n.translate('marketplace.welcome.features.echarts') if i18n else 'ECharts 集成' }}</strong>
+            <span>{{ i18n.translate('marketplace.welcome.features.echarts_desc') if i18n else '丰富的图表可视化' }}</span>
           </div>
         </div>
       </div>
@@ -80,20 +104,28 @@
         <input
           type="text"
           id="template-search"
-          placeholder="搜索模板..."
+          placeholder="{{ i18n.translate('marketplace.search_placeholder') if i18n else '搜索模板...' }}"
           class="form-control"
         />
       </div>
 
       <div class="filter-buttons">
-        <button class="btn btn-sm" data-filter="all">全部</button>
-        <button class="btn btn-sm" data-filter="installed">已安装</button>
-        <button class="btn btn-sm" data-filter="remote">可用</button>
+        <button class="btn btn-sm active" data-filter="all">{{ i18n.translate('marketplace.filter_all') if i18n else '全部' }}</button>
+        <button class="btn btn-sm" data-filter="installed">{{ i18n.translate('marketplace.filter_installed') if i18n else '已安装' }}</button>
+        <button class="btn btn-sm" data-filter="remote">{{ i18n.translate('marketplace.filter_remote') if i18n else '可用' }}</button>
+      </div>
+      
+      <div class="category-filters">
+        <button class="btn btn-sm category-btn active" data-category="all">{{ i18n.translate('marketplace.filter_all') if i18n else '全部' }}</button>
+        <button class="btn btn-sm category-btn" data-category="report">{{ i18n.translate('marketplace.category.report') if i18n else '报表' }}</button>
+        <button class="btn btn-sm category-btn" data-category="dashboard">{{ i18n.translate('marketplace.category.dashboard') if i18n else '仪表板' }}</button>
+        <button class="btn btn-sm category-btn" data-category="analysis">{{ i18n.translate('marketplace.category.analysis') if i18n else '分析' }}</button>
+        <button class="btn btn-sm category-btn" data-category="tool">{{ i18n.translate('marketplace.category.tool') if i18n else '工具' }}</button>
       </div>
 
       <div class="sync-button">
         <button id="sync-templates" class="btn btn-primary">
-          🔄 同步远程模板
+          🔄 {{ i18n.translate('marketplace.sync_templates') if i18n else '同步远程模板' }}
         </button>
       </div>
     </div>
@@ -101,7 +133,7 @@
     <!-- 标签过滤 -->
     {% if tags %}
     <div class="tag-filters">
-      <span>标签：</span>
+      <span>{{ i18n.translate('marketplace.tags') if i18n else '标签' }}：</span>
       {% for tag in tags|sort %}
       <button class="tag-btn" data-tag="{{ tag }}">{{ tag }}</button>
       {% endfor %}
@@ -114,30 +146,34 @@
       <div class="template-card"
            data-id="{{ template.id }}"
            data-tags="{{ template.tags|join(',') }}"
+           data-category="{{ template.category or 'report' }}"
            data-source="{{ template.source }}"
            data-installed="{{ template.installed }}">
         <div class="card-header">
-          <h3>{{ template.name }}</h3>
+          <h3>{{ template.get_localized_name(language) }}</h3>
           <div class="badges">
+            {% if template.category %}
+            <span class="badge badge-category badge-{{ template.category }}">{{ i18n.translate('marketplace.category.' + template.category) if i18n else template.category }}</span>
+            {% endif %}
             {% if template.installed %}
-            <span class="badge badge-success">已安装</span>
+            <span class="badge badge-success">{{ i18n.translate('marketplace.installed') if i18n else '已安装' }}</span>
             {% endif %}
             {% if template.source == 'builtin' %}
-            <span class="badge badge-info">内置</span>
+            <span class="badge badge-info">{{ i18n.translate('marketplace.builtin') if i18n else '内置' }}</span>
             {% elif template.source == 'remote' %}
-            <span class="badge badge-warning">远程</span>
+            <span class="badge badge-warning">{{ i18n.translate('marketplace.remote') if i18n else '远程' }}</span>
             {% endif %}
           </div>
         </div>
 
         <div class="card-body">
-          <p class="description">{{ template.description }}</p>
+          <p class="description">{{ template.get_localized_description(language) }}</p>
 
           <div class="metadata">
             {% if template.author %}
-            <span class="author">👤 {{ template.author }}</span>
+            <span class="author">👤 {{ i18n.translate('marketplace.author') if i18n else '作者' }}: {{ template.author }}</span>
             {% endif %}
-            <span class="version">v{{ template.version }}</span>
+            <span class="version">{{ i18n.translate('marketplace.version') if i18n else '版本' }}: v{{ template.version }}</span>
           </div>
 
           {% if template.tags %}
@@ -150,20 +186,19 @@
         </div>
 
         <div class="card-footer">
-          {% if template.installed or template.source == 'builtin' %}
+          {% if template.installed %}
           <a href="{{ url_for('extension_report', extension_name='mirato') }}?template_id={{ template.id }}"
              class="btn btn-primary btn-sm">
-            查看模板
+            {{ i18n.translate('marketplace.view_template') if i18n else '查看模板' }}
           </a>
-          {% else %}
-          <button class="btn btn-success btn-sm install-btn" data-id="{{ template.id }}">
-            安装
+          {% if template.source != 'builtin' %}
+          <button class="btn btn-danger btn-sm uninstall-btn" data-id="{{ template.id }}">
+            {{ i18n.translate('marketplace.uninstall') if i18n else '卸载' }}
           </button>
           {% endif %}
-
-          {% if template.installed and template.source != 'builtin' %}
-          <button class="btn btn-danger btn-sm uninstall-btn" data-id="{{ template.id }}">
-            卸载
+          {% else %}
+          <button class="btn btn-success btn-sm install-btn" data-id="{{ template.id }}">
+            {{ i18n.translate('marketplace.install') if i18n else '安装' }}
           </button>
           {% endif %}
         </div>
@@ -173,9 +208,9 @@
 
     {% if not all_templates %}
     <div class="empty-state">
-      <p>暂无可用模板</p>
+      <p>{{ i18n.translate('marketplace.no_templates') if i18n else '暂无可用模板' }}</p>
       <button id="sync-templates-empty" class="btn btn-primary">
-        同步远程模板
+        {{ i18n.translate('marketplace.sync_templates') if i18n else '同步远程模板' }}
       </button>
     </div>
     {% endif %}
@@ -197,10 +232,16 @@
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
 }
 
+.quick-nav-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
 .quick-nav-label {
   color: white;
   font-weight: bold;
-  margin-bottom: 0.75rem;
   font-size: 0.9rem;
 }
 
@@ -219,6 +260,20 @@
   font-size: 0.9rem;
   transition: all 0.2s;
   backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: move;
+}
+
+.quick-nav-item .drag-handle {
+  opacity: 0.6;
+  font-size: 0.8rem;
+  cursor: grab;
+}
+
+.quick-nav-item .drag-handle:active {
+  cursor: grabbing;
 }
 
 .quick-nav-item:hover {
@@ -227,6 +282,10 @@
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
   color: white;
   text-decoration: none;
+}
+
+.quick-nav-item.dragging {
+  opacity: 0.5;
 }
 
 .marketplace-header {
@@ -298,9 +357,48 @@
 
 .marketplace-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   margin-bottom: 1.5rem;
   align-items: center;
+}
+
+.category-filters {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.category-btn.active {
+  background: #667eea;
+  color: white;
+}
+
+.badge-category {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  text-transform: uppercase;
+}
+
+.badge-report {
+  background: #3b82f6;
+  color: white;
+}
+
+.badge-dashboard {
+  background: #8b5cf6;
+  color: white;
+}
+
+.badge-analysis {
+  background: #10b981;
+  color: white;
+}
+
+.badge-tool {
+  background: #f59e0b;
+  color: white;
 }
 
 .search-box {
@@ -493,63 +591,68 @@ document.addEventListener('DOMContentLoaded', function() {
   // 安装按钮
   document.querySelectorAll('.install-btn').forEach(btn => {
     btn.addEventListener('click', async function() {
-      const templateId = this.dataset.id;
-      this.disabled = true;
-      this.textContent = '安装中...';
+        const templateId = this.dataset.id;
+        const installText = this.textContent;
+        this.disabled = true;
+        this.textContent = '{{ i18n.translate("marketplace.installing") if i18n else "安装中..." }}';
 
-      try {
-        const response = await fetch('/mirato/api/templates/install', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ template_id: templateId })
-        });
-        const result = await response.json();
+        try {
+          // 使用相对路径，基于当前页面的路径
+          const apiPath = '/mirato/api/templates/install';
+          console.log('[Mirato] Installing template, API path:', apiPath);
+          const response = await fetch(apiPath, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ template_id: templateId })
+          });
+          const result = await response.json();
 
-        if (result.success) {
-          alert('安装成功！');
-          location.reload();
-        } else {
-          alert('安装失败: ' + result.error);
+          if (result.success) {
+            alert('{{ i18n.translate("marketplace.install_success") if i18n else "安装成功！" }}');
+            location.reload();
+          } else {
+            alert('{{ i18n.translate("marketplace.install_failed") if i18n else "安装失败" }}: ' + result.error);
+          }
+        } catch (e) {
+          alert('{{ i18n.translate("marketplace.install_failed") if i18n else "安装失败" }}: ' + e.message);
+        } finally {
+          this.disabled = false;
+          this.textContent = installText;
         }
-      } catch (e) {
-        alert('安装失败: ' + e.message);
-      } finally {
-        this.disabled = false;
-        this.textContent = '安装';
-      }
     });
   });
 
   // 卸载按钮
   document.querySelectorAll('.uninstall-btn').forEach(btn => {
-    btn.addEventListener('click', async function() {
-      const templateId = this.dataset.id;
-      if (!confirm('确定要卸载这个模板吗？')) return;
+      btn.addEventListener('click', async function() {
+        const templateId = this.dataset.id;
+        const uninstallText = this.textContent;
+        if (!confirm('{{ i18n.translate("marketplace.uninstall_confirm") if i18n else "确定要卸载这个模板吗？" }}')) return;
 
-      this.disabled = true;
-      this.textContent = '卸载中...';
+        this.disabled = true;
+        this.textContent = '{{ i18n.translate("marketplace.uninstalling") if i18n else "卸载中..." }}';
 
-      try {
-        const response = await fetch('/mirato/api/templates/uninstall', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ template_id: templateId })
-        });
-        const result = await response.json();
+        try {
+          const response = await fetch('/mirato/api/templates/uninstall', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ template_id: templateId })
+          });
+          const result = await response.json();
 
-        if (result.success) {
-          alert('卸载成功！');
-          location.reload();
-        } else {
-          alert('卸载失败: ' + result.error);
+          if (result.success) {
+            alert('{{ i18n.translate("marketplace.uninstall_success") if i18n else "卸载成功！" }}');
+            location.reload();
+          } else {
+            alert('{{ i18n.translate("marketplace.uninstall_failed") if i18n else "卸载失败" }}: ' + result.error);
+          }
+        } catch (e) {
+          alert('{{ i18n.translate("marketplace.uninstall_failed") if i18n else "卸载失败" }}: ' + e.message);
+        } finally {
+          this.disabled = false;
+          this.textContent = uninstallText;
         }
-      } catch (e) {
-        alert('卸载失败: ' + e.message);
-      } finally {
-        this.disabled = false;
-        this.textContent = '卸载';
-      }
-    });
+      });
   });
 
   function filterTemplates(options = {}) {
@@ -575,6 +678,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       }
 
+      // 分类过滤
+      if (options.category && options.category !== 'all') {
+        if (card.dataset.category !== options.category) {
+          show = false;
+        }
+      }
+
       // 标签过滤
       if (options.tags && options.tags.length > 0) {
         const cardTags = card.dataset.tags.split(',');
@@ -586,6 +696,141 @@ document.addEventListener('DOMContentLoaded', function() {
 
       card.style.display = show ? '' : 'none';
     });
+  }
+
+  // 分类筛选
+  document.querySelectorAll('.category-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      const category = this.dataset.category;
+      filterTemplates({ category: category });
+    });
+  });
+
+  // 快捷访问拖拽排序
+  const quickNavItems = document.getElementById('quick-nav-items');
+  const saveOrderBtn = document.getElementById('save-quick-access-order');
+  let draggedElement = null;
+
+  if (quickNavItems) {
+    // 加载保存的排序（优先从服务器加载）
+    async function loadQuickAccessOrder() {
+      try {
+        const response = await fetch('/mirato/api/config/quick-access-order');
+        const result = await response.json();
+        if (result.success && result.data && result.data.order) {
+          const order = result.data.order;
+          const items = Array.from(quickNavItems.children);
+          items.sort((a, b) => {
+            const aId = a.dataset.templateId;
+            const bId = b.dataset.templateId;
+            const aIndex = order.indexOf(aId);
+            const bIndex = order.indexOf(bId);
+            if (aIndex === -1 && bIndex === -1) return 0;
+            if (aIndex === -1) return 1;
+            if (bIndex === -1) return -1;
+            return aIndex - bIndex;
+          });
+          items.forEach(item => quickNavItems.appendChild(item));
+          return;
+        }
+      } catch (e) {
+        console.warn('Failed to load order from server, trying localStorage:', e);
+      }
+      
+      // 如果服务器加载失败，尝试从 localStorage 加载
+      const savedOrder = localStorage.getItem('mirato_quick_access_order');
+      if (savedOrder) {
+        try {
+          const order = JSON.parse(savedOrder);
+          const items = Array.from(quickNavItems.children);
+          items.sort((a, b) => {
+            const aId = a.dataset.templateId;
+            const bId = b.dataset.templateId;
+            const aIndex = order.indexOf(aId);
+            const bIndex = order.indexOf(bId);
+            if (aIndex === -1 && bIndex === -1) return 0;
+            if (aIndex === -1) return 1;
+            if (bIndex === -1) return -1;
+            return aIndex - bIndex;
+          });
+          items.forEach(item => quickNavItems.appendChild(item));
+        } catch (e) {
+          console.error('Failed to load saved order:', e);
+        }
+      }
+    }
+    
+    loadQuickAccessOrder();
+
+    // 拖拽事件
+    quickNavItems.querySelectorAll('.quick-nav-item').forEach(item => {
+      item.addEventListener('dragstart', function(e) {
+        draggedElement = this;
+        this.style.opacity = '0.5';
+        e.dataTransfer.effectAllowed = 'move';
+      });
+
+      item.addEventListener('dragend', function() {
+        this.style.opacity = '';
+        draggedElement = null;
+      });
+
+      item.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (draggedElement && draggedElement !== this) {
+          const rect = this.getBoundingClientRect();
+          const midY = rect.top + rect.height / 2;
+          if (e.clientY < midY) {
+            quickNavItems.insertBefore(draggedElement, this);
+          } else {
+            quickNavItems.insertBefore(draggedElement, this.nextSibling);
+          }
+          saveOrderBtn.style.display = 'block';
+        }
+      });
+
+      item.addEventListener('drop', function(e) {
+        e.preventDefault();
+      });
+    });
+
+    // 保存排序
+    if (saveOrderBtn) {
+      saveOrderBtn.addEventListener('click', async function() {
+        const order = Array.from(quickNavItems.children).map(item => item.dataset.templateId);
+        localStorage.setItem('mirato_quick_access_order', JSON.stringify(order));
+        
+        // 保存到服务器
+        try {
+          const response = await fetch('/mirato/api/config/quick-access-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order: order })
+          });
+          const result = await response.json();
+          if (result.success) {
+            this.textContent = '已保存';
+            this.style.display = 'none';
+            setTimeout(() => {
+              this.textContent = '保存排序';
+            }, 2000);
+          } else {
+            alert('保存失败: ' + result.error);
+          }
+        } catch (e) {
+          console.error('Failed to save order:', e);
+          // 即使服务器保存失败，也保留本地排序
+          this.textContent = '已保存（本地）';
+          setTimeout(() => {
+            this.textContent = '保存排序';
+            this.style.display = 'none';
+          }, 2000);
+        }
+      });
+    }
   }
 });
 </script>

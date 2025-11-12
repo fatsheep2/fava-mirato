@@ -1,0 +1,56 @@
+{
+  "marketplace": {
+    "title": "Mirato Template Marketplace",
+    "subtitle": "Browse, install and use standardized Beancount financial report templates",
+    "welcome": {
+      "title": "Welcome to Fava Mirato!",
+      "description": "This is a template marketplace platform that makes it easy to create and share Beancount financial reports.",
+      "features": {
+        "marketplace": "Template Marketplace",
+        "marketplace_desc": "Browse and install standardized report templates",
+        "components": "Component-based",
+        "components_desc": "Support for text, metrics, charts, tables and more",
+        "data_binding": "Data Binding",
+        "data_binding_desc": "BQL query results automatically populate components",
+        "echarts": "ECharts Integration",
+        "echarts_desc": "Rich chart visualizations"
+      }
+    },
+    "quick_access": "Quick Access",
+    "search_placeholder": "Search templates...",
+    "filter_all": "All",
+    "filter_installed": "Installed",
+    "filter_remote": "Available",
+    "sync_templates": "Sync Remote Templates",
+    "tags": "Tags",
+    "no_templates": "No templates available",
+    "install": "Install",
+    "installing": "Installing...",
+    "uninstall": "Uninstall",
+    "uninstalling": "Uninstalling...",
+    "view_template": "View Template",
+    "installed": "Installed",
+    "builtin": "Built-in",
+    "remote": "Remote",
+    "version": "Version",
+    "author": "Author",
+    "category": {
+      "report": "Report",
+      "dashboard": "Dashboard",
+      "analysis": "Analysis",
+      "tool": "Tool"
+    },
+    "install_success": "Installation successful!",
+    "install_failed": "Installation failed",
+    "uninstall_success": "Uninstallation successful!",
+    "uninstall_failed": "Uninstallation failed",
+    "uninstall_confirm": "Are you sure you want to uninstall this template?",
+    "save_order": "Save Order"
+  },
+  "template": {
+    "loading": "Loading...",
+    "error": "Error loading template",
+    "no_data": "No data available"
+  }
+}
+

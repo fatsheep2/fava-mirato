@@ -4,6 +4,7 @@
   "description": "显示所有账户的当前余额，按账户类型分组",
   "version": "1.0.0",
   "author": "Fava Mirato Team",
+  "category": "dashboard",
   "tags": ["balance", "accounts", "overview", "basic"],
   "type": "static",
   "queries": [

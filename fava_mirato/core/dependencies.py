@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import importlib.util
 import subprocess
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Tuple
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -371,37 +371,33 @@ class DependencyManager:
                 install_command=f"pip install {extension}",
             )
 
-    def install_python_packages(self, packages: List[str]) -> Dict[str, bool]:
+    def install_python_packages(
+        self, packages: List[str], project_dir=None
+    ) -> Dict[str, Tuple[bool, str]]:
         """
-        安装 Python 包
+        安装 Python 包（智能检测包管理器）
 
         Args:
             packages: 包规格列表
+            project_dir: 项目目录，用于检测包管理器
 
         Returns:
-            安装结果 {package: success}
+            安装结果 {package: (success, message)}
         """
+        from .package_manager import PackageManagerDetector
+
         results = {}
-
         for pkg_spec in packages:
-            try:
-                logger.info(f"Installing Python package: {pkg_spec}")
-                subprocess.run(
-                    ["pip", "install", pkg_spec],
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                )
-                results[pkg_spec] = True
+            success, message = PackageManagerDetector.install_package(
+                pkg_spec, project_dir=project_dir
+            )
+            results[pkg_spec] = (success, message)
 
-                # 清除缓存
+            # 清除缓存
+            if success:
                 pkg_name = pkg_spec.split(">=")[0].split("==")[0].strip()
                 if pkg_name in self._package_cache:
                     del self._package_cache[pkg_name]
-
-            except subprocess.CalledProcessError as e:
-                logger.error(f"Failed to install {pkg_spec}: {e.stderr}")
-                results[pkg_spec] = False
 
         return results
 

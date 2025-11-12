@@ -4,6 +4,7 @@
   "description": "展示资产分布、净资产趋势和各账户余额明细",
   "version": "2.0.0",
   "author": "Fava Mirato Team",
+  "category": "dashboard",
   "tags": ["assets", "allocation", "portfolio", "investment"],
   "type": "static",
   "queries": [

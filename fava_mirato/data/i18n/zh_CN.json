@@ -1,0 +1,56 @@
+{
+  "marketplace": {
+    "title": "Mirato 模板市场",
+    "subtitle": "浏览、安装和使用标准化的 Beancount 财务报表模板",
+    "welcome": {
+      "title": "欢迎使用 Fava Mirato！",
+      "description": "这是一个模板市场平台，让你可以轻松创建和分享 Beancount 财务报表。",
+      "features": {
+        "marketplace": "模板市场",
+        "marketplace_desc": "浏览和安装标准化报表模板",
+        "components": "组件化",
+        "components_desc": "支持文本、指标、图表、表格等多种组件",
+        "data_binding": "数据绑定",
+        "data_binding_desc": "BQL 查询结果自动填充到组件",
+        "echarts": "ECharts 集成",
+        "echarts_desc": "丰富的图表可视化"
+      }
+    },
+    "quick_access": "快速访问",
+    "search_placeholder": "搜索模板...",
+    "filter_all": "全部",
+    "filter_installed": "已安装",
+    "filter_remote": "可用",
+    "sync_templates": "同步远程模板",
+    "tags": "标签",
+    "no_templates": "暂无可用模板",
+    "install": "安装",
+    "installing": "安装中...",
+    "uninstall": "卸载",
+    "uninstalling": "卸载中...",
+    "view_template": "查看模板",
+    "installed": "已安装",
+    "builtin": "内置",
+    "remote": "远程",
+    "version": "版本",
+    "author": "作者",
+    "category": {
+      "report": "报表",
+      "dashboard": "仪表板",
+      "analysis": "分析",
+      "tool": "工具"
+    },
+    "install_success": "安装成功！",
+    "install_failed": "安装失败",
+    "uninstall_success": "卸载成功！",
+    "uninstall_failed": "卸载失败",
+    "uninstall_confirm": "确定要卸载这个模板吗？",
+    "save_order": "保存排序"
+  },
+  "template": {
+    "loading": "加载中...",
+    "error": "加载模板时出错",
+    "no_data": "暂无数据"
+  }
+}
+
