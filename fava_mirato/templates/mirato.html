@@ -48,6 +48,32 @@
       <p class="subtitle">浏览、安装和使用标准化的 Beancount 财务报表模板</p>
     </div>
 
+    <!-- 欢迎信息 -->
+    <div class="welcome-section">
+      <div class="welcome-card">
+        <h2>🎉 欢迎使用 Fava Mirato！</h2>
+        <p>这是一个模板市场平台，让你可以轻松创建和分享 Beancount 财务报表。</p>
+        <div class="welcome-features">
+          <div class="feature-item">
+            <strong>📦 模板市场</strong>
+            <span>浏览和安装标准化报表模板</span>
+          </div>
+          <div class="feature-item">
+            <strong>🎨 组件化</strong>
+            <span>支持文本、指标、图表、表格等多种组件</span>
+          </div>
+          <div class="feature-item">
+            <strong>🔗 数据绑定</strong>
+            <span>BQL 查询结果自动填充到组件</span>
+          </div>
+          <div class="feature-item">
+            <strong>📊 ECharts 集成</strong>
+            <span>丰富的图表可视化</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 搜索和过滤 -->
     <div class="marketplace-filters">
       <div class="search-box">
@@ -216,6 +242,58 @@
 .marketplace-header .subtitle {
   color: #666;
   font-size: 1.1rem;
+}
+
+/* 欢迎信息卡片 */
+.welcome-section {
+  margin-bottom: 2rem;
+}
+
+.welcome-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 0.75rem;
+  padding: 2rem;
+  color: white;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.welcome-card h2 {
+  margin: 0 0 1rem 0;
+  font-size: 1.5rem;
+  color: white;
+}
+
+.welcome-card p {
+  margin: 0 0 1.5rem 0;
+  font-size: 1.1rem;
+  opacity: 0.95;
+}
+
+.welcome-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.feature-item {
+  background: rgba(255, 255, 255, 0.15);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.feature-item strong {
+  font-size: 1rem;
+  color: white;
+}
+
+.feature-item span {
+  font-size: 0.9rem;
+  opacity: 0.9;
 }
 
 .marketplace-filters {

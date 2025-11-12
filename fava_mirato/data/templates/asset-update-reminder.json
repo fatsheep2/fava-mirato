@@ -4,7 +4,7 @@
   "description": "追踪各资产账户的最后更新时间,提醒需要更新的账户",
   "version": "2.0.0",
   "author": "Fava Mirato Team",
-  "tags": ["assets", "reminder", "maintenance", "tracking"],
+  "tags": ["assets", "reminder", "maintenance", "tracking", "tools"],
   "type": "static",
   "queries": [
     {

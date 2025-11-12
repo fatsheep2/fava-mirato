@@ -1,30 +1,41 @@
 {
-  "id": "yearly/overview",
-  "title": "年度概览（示例）",
-  "description": "快速查看本年度的支出亮点、关键指标和趋势图。",
-  "author": "Mirato Team",
-  "version": "0.1.0",
-  "tags": ["年度", "支出", "趋势"],
+  "id": "yearly-overview",
+  "title": "年度支出概览",
+  "description": "快速查看本年度的支出亮点、关键指标和趋势图，包括总支出和分类明细",
+  "author": "Fava Mirato Team",
+  "version": "2.0.0",
+  "tags": ["yearly", "expenses", "trend", "overview"],
+  "type": "static",
   "queries": [
     {
       "name": "top_spending",
       "description": "年度最大支出账户",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025 GROUP BY account ORDER BY total DESC LIMIT 1"
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account ORDER BY total DESC LIMIT 1"
     },
     {
       "name": "annual_expenses",
       "description": "年度支出总额",
-      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025"
+      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today())"
+    },
+    {
+      "name": "total_expenses_all",
+      "description": "全部支出总额（不限年份）",
+      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses'"
     },
     {
       "name": "monthly_expenses",
       "description": "月度支出趋势",
-      "bql": "SELECT yearmonth(date) AS month, sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025 GROUP BY month ORDER BY month"
+      "bql": "SELECT yearmonth(date) AS month, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY month ORDER BY month"
     },
     {
       "name": "expense_breakdown",
       "description": "支出构成明细",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = 2025 GROUP BY account ORDER BY total DESC"
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account ORDER BY total DESC"
+    },
+    {
+      "name": "top_expenses",
+      "description": "前10大支出账户",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account ORDER BY total DESC LIMIT 10"
     }
   ],
   "placeholders": {
@@ -34,14 +45,37 @@
   "layout": [
     {
       "type": "text",
-      "variant": "info",
-      "content": "今年支出最多的项目是 <strong>#bql支出最多的账户</strong>，总计 #bql支出金额。"
+      "content": "# 💰 年度支出概览",
+      "variant": "normal"
     },
     {
-      "type": "metric",
-      "title": "年度支出总额",
-      "value": "{{annual_expenses.total}}",
-      "helper": "来自所有 Expenses 账户的合计"
+      "type": "text",
+      "variant": "info",
+      "content": "今年支出最多的项目是 **#bql支出最多的账户**，总计 #bql支出金额。"
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "gap": "1.5rem",
+      "items": [
+        {
+          "type": "metric",
+          "title": "年度支出总额",
+          "value": "{{annual_expenses.total}}",
+          "helper": "本年度所有 Expenses 账户的合计"
+        },
+        {
+          "type": "metric",
+          "title": "累计总支出",
+          "value": "{{total_expenses_all.total}}",
+          "helper": "所有年份的支出总和"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "content": "## 📊 月度支出趋势",
+      "variant": "normal"
     },
     {
       "type": "chart",
@@ -50,14 +84,35 @@
       "x_key": "month",
       "y_key": "total",
       "options": {
-        "title": "月度支出趋势"
+        "title": "月度支出趋势",
+        "smooth": true
       }
+    },
+    {
+      "type": "text",
+      "content": "## 🥧 支出分布",
+      "variant": "normal"
+    },
+    {
+      "type": "chart",
+      "chart_type": "pie",
+      "query": "top_expenses",
+      "x_key": "account",
+      "y_key": "total",
+      "options": {
+        "title": "前10大支出账户分布"
+      }
+    },
+    {
+      "type": "text",
+      "content": "## 📋 详细数据",
+      "variant": "normal"
     },
     {
       "type": "table",
       "query": "expense_breakdown",
       "columns": ["account", "total"],
-      "limit": 10
+      "limit": 20
     }
   ]
 }

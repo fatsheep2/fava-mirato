@@ -7,6 +7,12 @@ from pathlib import Path
 import re
 from typing import Dict, Any
 
+try:
+    import markdown
+    MARKDOWN_AVAILABLE = True
+except ImportError:
+    MARKDOWN_AVAILABLE = False
+
 from fava.core.query import QueryResultTable, QueryResultText
 
 from .dsl import TemplateDefinition, load_templates_from_directory
@@ -143,7 +149,31 @@ class MarketTemplateEngine:
 
             output = pattern.sub(replace, output)
 
+        # 渲染 Markdown（如果可用）
+        if MARKDOWN_AVAILABLE and self._is_markdown(output):
+            try:
+                md = markdown.Markdown(extensions=['extra', 'nl2br', 'sane_lists'])
+                output = md.convert(output)
+            except Exception:
+                # Markdown 渲染失败，返回原始文本
+                pass
+
         return output
+
+    def _is_markdown(self, text: str) -> bool:
+        """简单检测文本是否包含 Markdown 语法"""
+        markdown_patterns = [
+            r'^#{1,6}\s+',  # 标题
+            r'\*\*.*?\*\*',  # 粗体
+            r'\*.*?\*',      # 斜体
+            r'\[.*?\]\(.*?\)',  # 链接
+            r'^\s*[-*+]\s+',  # 列表
+            r'^\s*\d+\.\s+',  # 有序列表
+        ]
+        for pattern in markdown_patterns:
+            if re.search(pattern, text, re.MULTILINE):
+                return True
+        return False
 
 
 __all__ = ["MarketTemplateEngine", "QueryResult"]

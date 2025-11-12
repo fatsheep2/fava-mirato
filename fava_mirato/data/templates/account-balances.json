@@ -4,27 +4,27 @@
   "description": "显示所有账户的当前余额，按账户类型分组",
   "version": "1.0.0",
   "author": "Fava Mirato Team",
-  "tags": ["balance", "accounts", "overview"],
+  "tags": ["balance", "accounts", "overview", "basic"],
   "type": "static",
   "queries": [
     {
       "name": "assets",
-      "bql": "SELECT account, sum(convert(position, 'CNY')) AS balance WHERE account ~ 'Assets' GROUP BY account ORDER BY balance DESC",
+      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets' GROUP BY account ORDER BY balance DESC",
       "description": "资产账户余额"
     },
     {
       "name": "liabilities",
-      "bql": "SELECT account, sum(convert(position, 'CNY')) AS balance WHERE account ~ 'Liabilities' GROUP BY account ORDER BY balance DESC",
+      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Liabilities' GROUP BY account ORDER BY total DESC",
       "description": "负债账户余额"
     },
     {
       "name": "total_assets",
-      "bql": "SELECT sum(convert(position, 'CNY')) AS total WHERE account ~ 'Assets'",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
       "description": "总资产"
     },
     {
       "name": "total_liabilities",
-      "bql": "SELECT sum(convert(position, 'CNY')) AS total WHERE account ~ 'Liabilities'",
+      "bql": "SELECT sum(position) AS total WHERE account ~ '^Liabilities'",
       "description": "总负债"
     }
   ],
@@ -35,16 +35,23 @@
       "variant": "normal"
     },
     {
-      "type": "metric",
-      "title": "总资产",
-      "value": "{{total_assets.total}}",
-      "helper": "所有资产账户余额总和"
-    },
-    {
-      "type": "metric",
-      "title": "总负债",
-      "value": "{{total_liabilities.total}}",
-      "helper": "所有负债账户余额总和"
+      "type": "grid",
+      "columns": 2,
+      "gap": "1.5rem",
+      "items": [
+        {
+          "type": "metric",
+          "title": "总资产",
+          "value": "{{total_assets.total}}",
+          "helper": "所有资产账户余额总和"
+        },
+        {
+          "type": "metric",
+          "title": "总负债",
+          "value": "{{total_liabilities.total}}",
+          "helper": "所有负债账户余额总和"
+        }
+      ]
     },
     {
       "type": "text",
@@ -63,7 +70,8 @@
       "x_key": "account",
       "y_key": "balance",
       "options": {
-        "title": "资产分布"
+        "title": "资产分布",
+        "rotate_labels": 45
       }
     },
     {
@@ -74,7 +82,8 @@
     {
       "type": "table",
       "query": "liabilities",
-      "columns": ["account", "balance"]
+      "columns": ["account", "total"]
     }
   ]
 }
+
