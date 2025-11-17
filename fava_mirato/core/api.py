@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
-from typing import Dict, List, Any, Optional, TYPE_CHECKING
+from typing import Dict, List, Any, Optional, TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
     from fava.core import FavaLedger
@@ -29,6 +29,7 @@ class TemplateContext:
         self.ledger = ledger
         self._accounts_cache: Optional[List[Dict[str, Any]]] = None
         self._commodities_cache: Optional[List[str]] = None
+        self._price_map_cache: Optional[Any] = None
 
     def get_accounts(self) -> List[Dict[str, Any]]:
         """
@@ -43,7 +44,12 @@ class TemplateContext:
         from beancount.core import realization
         from beancount.core.data import Open, Close
 
-        entries, _, _ = self.ledger.all_entries
+        # all_entries 可能是元组或列表，需要安全解包
+        all_entries = self.ledger.all_entries
+        if isinstance(all_entries, tuple):
+            entries = all_entries[0] if len(all_entries) > 0 else []
+        else:
+            entries = all_entries if all_entries else []
         accounts = []
 
         # 构建账户树
@@ -55,16 +61,30 @@ class TemplateContext:
                 parts = full_path.split(":")
                 account_type = parts[0] if parts else "Unknown"
 
+                # 检查是否有子节点
+                has_children = False
+                if hasattr(node, 'children'):
+                    has_children = bool(node.children)
+                elif hasattr(node, 'get_children'):
+                    has_children = bool(node.get_children())
+
                 accounts.append(
                     {
                         "name": full_path,
                         "type": account_type,
                         "depth": len(parts) - 1,
-                        "has_children": bool(node.children),
+                        "has_children": has_children,
                     }
                 )
 
-            for child in node.children.values():
+            # 遍历子节点
+            children = []
+            if hasattr(node, 'children'):
+                children = node.children.values() if isinstance(node.children, dict) else node.children
+            elif hasattr(node, 'get_children'):
+                children = node.get_children()
+            
+            for child in children:
                 traverse(child)
 
         traverse(root)
@@ -85,7 +105,12 @@ class TemplateContext:
 
         from beancount.core.data import Commodity
 
-        entries, _, _ = self.ledger.all_entries
+        # all_entries 可能是元组或列表，需要安全解包
+        all_entries = self.ledger.all_entries
+        if isinstance(all_entries, tuple):
+            entries = all_entries[0] if len(all_entries) > 0 else []
+        else:
+            entries = all_entries if all_entries else []
         commodities = set()
 
         for entry in entries:
@@ -115,7 +140,13 @@ class TemplateContext:
         from fava.core.query import QueryResultTable, QueryResultText
 
         try:
-            entries = self.ledger.all_entries[0]
+            # all_entries 可能是元组或列表，需要安全解包
+            all_entries = self.ledger.all_entries
+            if isinstance(all_entries, tuple):
+                entries = all_entries[0] if len(all_entries) > 0 else []
+            else:
+                entries = all_entries if all_entries else []
+            
             query_result = self.ledger.query_shell.execute_query_serialised(
                 entries, bql_query
             )
@@ -133,7 +164,22 @@ class TemplateContext:
 
             # 处理表格结果
             if isinstance(query_result, QueryResultTable):
-                columns = [col.name for col in query_result.types]
+                # 处理QueryResultTable的types字段
+                # types可能是元组列表，格式为 (name, type) 或只是列名列表
+                if query_result.types:
+                    first_type = query_result.types[0]
+                    if isinstance(first_type, tuple):
+                        # 如果是元组，提取名称
+                        columns = [col[0] if isinstance(col, tuple) else (col.name if hasattr(col, 'name') else str(col)) for col in query_result.types]
+                    elif hasattr(first_type, 'name'):
+                        # 如果有name属性
+                        columns = [col.name for col in query_result.types]
+                    else:
+                        # 否则直接使用
+                        columns = [str(col) for col in query_result.types]
+                else:
+                    columns = []
+                
                 rows = [
                     ["" if cell is None else str(cell) for cell in row]
                     for row in query_result.rows
@@ -201,7 +247,12 @@ class TemplateContext:
                 "end": str     # YYYY-MM-DD
             }
         """
-        entries, _, _ = self.ledger.all_entries
+        # all_entries 可能是元组或列表，需要安全解包
+        all_entries = self.ledger.all_entries
+        if isinstance(all_entries, tuple):
+            entries = all_entries[0] if len(all_entries) > 0 else []
+        else:
+            entries = all_entries if all_entries else []
 
         if not entries:
             return {"start": None, "end": None}
@@ -218,6 +269,239 @@ class TemplateContext:
         """清除缓存"""
         self._accounts_cache = None
         self._commodities_cache = None
+        self._price_map_cache = None
+
+    def get_price_map(self) -> Any:
+        """
+        获取价格映射表
+
+        Returns:
+            价格映射表，用于货币转换
+        """
+        if self._price_map_cache is not None:
+            return self._price_map_cache
+
+        from beancount.core import prices
+
+        # all_entries 可能是元组或列表，需要安全解包
+        all_entries = self.ledger.all_entries
+        if isinstance(all_entries, tuple):
+            entries = all_entries[0] if len(all_entries) > 0 else []
+        else:
+            entries = all_entries if all_entries else []
+
+        self._price_map_cache = prices.build_price_map(entries)
+        return self._price_map_cache
+
+    def convert_amount(
+        self,
+        amount_value: float,
+        from_currency: str,
+        to_currency: str,
+        date: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        转换金额到目标货币
+
+        Args:
+            amount_value: 金额数值
+            from_currency: 源货币
+            to_currency: 目标货币
+            date: 转换日期(YYYY-MM-DD)，None表示使用最新汇率
+
+        Returns:
+            转换结果，格式为:
+            {
+                "success": bool,
+                "original_amount": float,
+                "original_currency": str,
+                "converted_amount": float,
+                "converted_currency": str,
+                "rate": float,
+                "date": str,
+                "error": Optional[str]
+            }
+        """
+        from beancount.core import amount, convert
+        from decimal import Decimal
+        import datetime
+
+        try:
+            # 如果源货币和目标货币相同，直接返回
+            if from_currency == to_currency:
+                return {
+                    "success": True,
+                    "original_amount": amount_value,
+                    "original_currency": from_currency,
+                    "converted_amount": amount_value,
+                    "converted_currency": to_currency,
+                    "rate": 1.0,
+                    "date": date or "N/A",
+                }
+
+            # 转换日期格式
+            conversion_date = None
+            if date:
+                try:
+                    conversion_date = datetime.datetime.strptime(date, "%Y-%m-%d").date()
+                except ValueError:
+                    logger.warning(f"Invalid date format: {date}")
+
+            # 创建金额对象
+            amt = amount.Amount(Decimal(str(amount_value)), from_currency)
+
+            # 获取价格映射
+            price_map = self.get_price_map()
+
+            # 执行转换
+            converted = convert.convert_amount(
+                amt,
+                to_currency,
+                price_map,
+                date=conversion_date
+            )
+
+            # 检查是否转换成功
+            if converted.currency != to_currency:
+                return {
+                    "success": False,
+                    "original_amount": amount_value,
+                    "original_currency": from_currency,
+                    "error": f"No price found for {from_currency} -> {to_currency}",
+                }
+
+            # 计算汇率
+            rate = float(converted.number) / amount_value if amount_value != 0 else 0
+
+            return {
+                "success": True,
+                "original_amount": amount_value,
+                "original_currency": from_currency,
+                "converted_amount": float(converted.number),
+                "converted_currency": converted.currency,
+                "rate": rate,
+                "date": str(conversion_date) if conversion_date else "latest",
+            }
+
+        except Exception as e:
+            logger.error(f"Currency conversion failed: {e}", exc_info=True)
+            return {
+                "success": False,
+                "original_amount": amount_value,
+                "original_currency": from_currency,
+                "error": str(e),
+            }
+
+    def convert_query_result(
+        self,
+        query_result: Dict[str, Any],
+        target_currency: str,
+        amount_column: str = "total",
+        currency_column: Optional[str] = None,
+        date: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        转换查询结果中的金额到目标货币
+
+        适用场景：
+        1. 查询结果包含多个币种的金额
+        2. 需要统一换算为一个目标货币
+
+        Args:
+            query_result: 查询结果 (来自execute_bql)
+            target_currency: 目标货币
+            amount_column: 金额列名
+            currency_column: 货币列名（如果为None，从金额列中推断）
+            date: 转换日期
+
+        Returns:
+            转换后的查询结果，添加converted_amount列
+        """
+        if not query_result.get("success"):
+            return query_result
+
+        try:
+            columns = query_result.get("columns", [])
+            rows = query_result.get("rows", [])
+
+            # 查找金额列和货币列的索引
+            amount_idx = columns.index(amount_column) if amount_column in columns else -1
+            currency_idx = columns.index(currency_column) if currency_column and currency_column in columns else -1
+
+            if amount_idx == -1:
+                return {
+                    **query_result,
+                    "conversion_error": f"Column '{amount_column}' not found"
+                }
+
+            # 添加转换后的列
+            new_columns = columns + [f"{amount_column}_converted", "converted_currency"]
+            new_rows = []
+
+            for row in rows:
+                new_row = list(row)
+
+                # 提取金额和货币
+                amount_str = str(row[amount_idx]) if amount_idx < len(row) else "0"
+
+                # 从金额字符串中提取数值和货币
+                import re
+                from decimal import Decimal
+
+                # 尝试解析金额
+                parsed_amount = 0.0
+                parsed_currency = target_currency
+
+                # 如果有独立的货币列
+                if currency_idx != -1 and currency_idx < len(row):
+                    parsed_currency = str(row[currency_idx])
+                    try:
+                        parsed_amount = float(Decimal(amount_str))
+                    except:
+                        parsed_amount = 0.0
+                else:
+                    # 从金额字符串解析 (例如 "100.00 USD")
+                    match = re.match(r"([0-9.-]+)\s*([A-Z]+)", amount_str.strip())
+                    if match:
+                        parsed_amount = float(Decimal(match.group(1)))
+                        parsed_currency = match.group(2)
+                    else:
+                        try:
+                            parsed_amount = float(Decimal(amount_str))
+                        except:
+                            parsed_amount = 0.0
+
+                # 执行转换
+                conversion_result = self.convert_amount(
+                    parsed_amount,
+                    parsed_currency,
+                    target_currency,
+                    date
+                )
+
+                if conversion_result["success"]:
+                    new_row.append(str(conversion_result["converted_amount"]))
+                    new_row.append(conversion_result["converted_currency"])
+                else:
+                    new_row.append("N/A")
+                    new_row.append("N/A")
+
+                new_rows.append(new_row)
+
+            return {
+                **query_result,
+                "columns": new_columns,
+                "rows": new_rows,
+                "row_count": len(new_rows),
+                "converted_to": target_currency
+            }
+
+        except Exception as e:
+            logger.error(f"Query result conversion failed: {e}", exc_info=True)
+            return {
+                **query_result,
+                "conversion_error": str(e)
+            }
 
 
 class TemplateHandler(ABC):
@@ -229,7 +513,28 @@ class TemplateHandler(ABC):
 
     def __init__(self):
         """初始化 handler"""
-        pass
+        self._routes: List[Dict[str, Any]] = []
+
+    def register_route(self, path: str, handler, methods: List[str] = None):
+        """
+        注册模板路由
+        
+        Args:
+            path: 路由路径（相对于 /mirato/api/templates/{template_id}/）
+            handler: 路由处理函数
+            methods: HTTP方法列表，默认为 ['GET', 'POST']
+        """
+        if methods is None:
+            methods = ['GET', 'POST']
+        self._routes.append({
+            'path': path,
+            'handler': handler,
+            'methods': methods
+        })
+
+    def get_routes(self) -> List[Dict[str, Any]]:
+        """获取注册的路由列表"""
+        return self._routes
 
     def check_dependencies(self) -> Dict[str, Any]:
         """

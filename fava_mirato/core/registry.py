@@ -253,12 +253,16 @@ class TemplateRegistry:
             except Exception as e:
                 logger.warning(f"Failed to load template {json_file}: {e}")
 
-        # 扫描目录格式的模板（有 manifest.json）
+        # 扫描目录格式的模板（有 manifest.json 或 template.json）
         for template_dir in directory.iterdir():
             if not template_dir.is_dir():
                 continue
 
+            # 尝试 manifest.json 或 template.json
             manifest_path = template_dir / "manifest.json"
+            if not manifest_path.exists():
+                manifest_path = template_dir / "template.json"
+            
             if not manifest_path.exists():
                 continue
 

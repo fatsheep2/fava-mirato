@@ -2,40 +2,45 @@
   "id": "asset-allocation",
   "title": "资产配置分析",
   "description": "展示资产分布、净资产趋势和各账户余额明细",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": "Fava Mirato Team",
   "category": "dashboard",
-  "tags": ["assets", "allocation", "portfolio", "investment"],
+  "tags": [
+    "assets",
+    "allocation",
+    "portfolio",
+    "investment"
+  ],
   "type": "static",
   "queries": [
     {
       "name": "asset_distribution",
-      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets' GROUP BY account ORDER BY balance DESC",
+      "bql": "SELECT account, sum(number) AS balance FROM postings WHERE account ~ '^Assets' GROUP BY account, currency ORDER BY balance DESC",
       "description": "资产分布"
     },
     {
       "name": "total_assets",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^Assets' GROUP BY currency",
       "description": "总资产"
     },
     {
       "name": "monthly_networth",
-      "bql": "SELECT year, month, sum(position) AS balance WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month ORDER BY year, month",
+      "bql": "SELECT year, month, sum(number) AS balance FROM postings WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month, currency ORDER BY year, month",
       "description": "月度净资产"
     },
     {
       "name": "asset_accounts",
-      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets' GROUP BY account ORDER BY balance DESC LIMIT 20",
+      "bql": "SELECT account, sum(number) AS balance FROM postings WHERE account ~ '^Assets' GROUP BY account, currency ORDER BY balance DESC LIMIT 20",
       "description": "资产账户明细"
     },
     {
       "name": "cash_accounts",
-      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets:(Cash|Bank|Checking|Savings)' GROUP BY account ORDER BY balance DESC",
+      "bql": "SELECT account, sum(number) AS balance FROM postings WHERE account ~ '^Assets:(Cash|Bank|Checking|Savings)' GROUP BY account, currency ORDER BY balance DESC",
       "description": "现金类账户"
     },
     {
       "name": "investment_accounts",
-      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets:(Investment|Stock|Bond|Fund)' GROUP BY account ORDER BY balance DESC",
+      "bql": "SELECT account, sum(number) AS balance FROM postings WHERE account ~ '^Assets:(Investment|Stock|Bond|Fund)' GROUP BY account, currency ORDER BY balance DESC",
       "description": "投资类账户"
     }
   ],
@@ -92,7 +97,11 @@
     {
       "type": "table",
       "query": "cash_accounts",
-      "columns": ["account", "balance"]
+      "columns": [
+        "account",
+        "currency",
+        "balance"
+      ]
     },
     {
       "type": "text",
@@ -102,7 +111,11 @@
     {
       "type": "table",
       "query": "investment_accounts",
-      "columns": ["account", "balance"]
+      "columns": [
+        "account",
+        "currency",
+        "balance"
+      ]
     },
     {
       "type": "text",
@@ -112,8 +125,18 @@
     {
       "type": "table",
       "query": "asset_accounts",
-      "columns": ["account", "balance"],
+      "columns": [
+        "account",
+        "currency",
+        "balance"
+      ],
       "limit": 20
     }
-  ]
+  ],
+  "currency_config": {
+    "mode": "hybrid",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": true
+  }
 }

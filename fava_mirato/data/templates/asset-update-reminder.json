@@ -2,40 +2,46 @@
   "id": "asset-update-reminder",
   "title": "资产更新提醒",
   "description": "追踪各资产账户的最后更新时间,提醒需要更新的账户",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": "Fava Mirato Team",
   "category": "tool",
-  "tags": ["assets", "reminder", "maintenance", "tracking", "tools"],
+  "tags": [
+    "assets",
+    "reminder",
+    "maintenance",
+    "tracking",
+    "tools"
+  ],
   "type": "static",
   "queries": [
     {
       "name": "asset_accounts_by_date",
-      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account ORDER BY last_update DESC",
+      "bql": "SELECT account, sum(number) AS balance, max(date) AS last_update FROM postings WHERE account ~ '^Assets' GROUP BY account, currency ORDER BY last_update DESC",
       "description": "资产账户及最后更新时间"
     },
     {
       "name": "stale_accounts_30days",
-      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account HAVING max(date) < date_add(today(), -30) ORDER BY last_update",
+      "bql": "SELECT account, sum(number) AS balance, max(date) AS last_update FROM postings WHERE account ~ '^Assets' GROUP BY account HAVING max(date) < date_add(today(), -30), currency ORDER BY last_update",
       "description": "30天以上未更新"
     },
     {
       "name": "recent_accounts_7days",
-      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account HAVING max(date) >= date_add(today(), -7) ORDER BY last_update DESC",
+      "bql": "SELECT account, sum(number) AS balance, max(date) AS last_update FROM postings WHERE account ~ '^Assets' GROUP BY account HAVING max(date) >= date_add(today(), -7), currency ORDER BY last_update DESC",
       "description": "7天内更新"
     },
     {
       "name": "attention_accounts_7to30days",
-      "bql": "SELECT account, sum(position) AS balance, max(date) AS last_update WHERE account ~ '^Assets' GROUP BY account HAVING max(date) >= date_add(today(), -30) AND max(date) < date_add(today(), -7) ORDER BY last_update",
+      "bql": "SELECT account, sum(number) AS balance, max(date) AS last_update FROM postings WHERE account ~ '^Assets' GROUP BY account HAVING max(date) >= date_add(today(), -30) AND max(date) < date_add(today(), -7), currency ORDER BY last_update",
       "description": "7-30天未更新"
     },
     {
       "name": "total_assets",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^Assets' GROUP BY currency",
       "description": "总资产"
     },
     {
       "name": "asset_count",
-      "bql": "SELECT count(DISTINCT account) AS count WHERE account ~ '^Assets'",
+      "bql": "SELECT count(DISTINCT account) AS count FROM postings WHERE account ~ '^Assets'",
       "description": "资产账户数量"
     }
   ],
@@ -84,7 +90,12 @@
     {
       "type": "table",
       "query": "stale_accounts_30days",
-      "columns": ["account", "balance", "last_update"]
+      "columns": [
+        "account",
+        "currency",
+        "balance",
+        "last_update"
+      ]
     },
     {
       "type": "text",
@@ -99,7 +110,12 @@
     {
       "type": "table",
       "query": "attention_accounts_7to30days",
-      "columns": ["account", "balance", "last_update"]
+      "columns": [
+        "account",
+        "currency",
+        "balance",
+        "last_update"
+      ]
     },
     {
       "type": "text",
@@ -114,7 +130,12 @@
     {
       "type": "table",
       "query": "recent_accounts_7days",
-      "columns": ["account", "balance", "last_update"]
+      "columns": [
+        "account",
+        "currency",
+        "balance",
+        "last_update"
+      ]
     },
     {
       "type": "text",
@@ -124,12 +145,23 @@
     {
       "type": "table",
       "query": "asset_accounts_by_date",
-      "columns": ["account", "balance", "last_update"]
+      "columns": [
+        "account",
+        "currency",
+        "balance",
+        "last_update"
+      ]
     },
     {
       "type": "alert",
       "variant": "info",
       "content": "💡 提示: 定期更新资产账户可以确保财务数据的准确性。建议每周检查一次重要账户,每月全面检查一次所有账户。"
     }
-  ]
+  ],
+  "currency_config": {
+    "mode": "hybrid",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": true
+  }
 }

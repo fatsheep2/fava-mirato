@@ -216,6 +216,9 @@ class MiratoExtension(FavaExtensionBase):
             except Exception as e:
                 logger.warning(f"Route registration in after_load_file failed (may already be registered): {e}")
 
+            # 注册所有已加载模板的路由
+            self._register_template_routes()
+
             self._setup_done = True
             logger.info("Fava Mirato initialized successfully!")
         except Exception as e:
@@ -244,3 +247,63 @@ class MiratoExtension(FavaExtensionBase):
             "commodities": self.get_commodities(),
             "account_names": [acc["name"] for acc in self.get_accounts()],
         }
+
+    def _register_template_routes(self):
+        """注册所有已加载模板的路由"""
+        if not self.template_registry or not self.template_loader:
+            return
+        
+        try:
+            from flask import current_app
+            from fava_mirato.core.routes import _register_template_route, _add_template_route_to_delayed_registry
+            
+            # 获取所有模板，包括本地模板（它们默认是"已安装"的）
+            all_templates = self.template_registry.list_all()
+            
+            # 过滤出已安装的模板或本地模板（source为"local"或"installed"）
+            # 注意：本地扫描的模板source是"installed"，但installed字段可能是False
+            templates_to_register = [
+                t for t in all_templates 
+                if t.installed or t.source in ("local", "installed") or t.id == "ai-assistant"
+            ]
+            
+            registered_count = 0
+            for metadata in templates_to_register:
+                template_id = metadata.id
+                
+                loaded = self.template_loader.load(template_id, metadata)
+                if not loaded or not loaded.handler:
+                    continue
+                
+                # 获取handler注册的路由
+                routes = loaded.handler.get_routes()
+                for route_info in routes:
+                    full_path = f'/mirato/api/templates/{template_id}/{route_info["path"].lstrip("/")}'
+                    
+                    # 尝试直接注册
+                    try:
+                        _register_template_route(
+                            current_app,
+                            full_path,
+                            route_info["handler"],
+                            route_info["methods"],
+                            template_id,
+                            self
+                        )
+                        registered_count += 1
+                    except (AssertionError, RuntimeError) as e:
+                        # 如果无法直接注册（Flask 2.2+限制），使用延迟注册
+                        logger.warning(f"Cannot register route {full_path} directly, using delayed registration: {e}")
+                        _add_template_route_to_delayed_registry(
+                            current_app,
+                            full_path,
+                            route_info["handler"],
+                            route_info["methods"],
+                            template_id,
+                            self
+                        )
+                        registered_count += 1
+                    
+            logger.info(f"Registered {registered_count} routes for {len(templates_to_register)} templates")
+        except Exception as e:
+            logger.error(f"Failed to register template routes: {e}", exc_info=True)

@@ -21,8 +21,13 @@ def main():
     )
     parser.add_argument(
         "--host",
-        default="127.0.0.1",
-        help="服务器地址（默认: 127.0.0.1）",
+        default="0.0.0.0",
+        help="服务器地址（默认: 0.0.0.0）",
+    )
+    parser.add_argument(
+        "--background",
+        action="store_true",
+        help="在后台运行（使用nohup）",
     )
     parser.add_argument(
         "--port",
@@ -141,7 +146,49 @@ def main():
         print()
 
         # 启动 fava
-        subprocess.run(cmd, check=True)
+        if args.background:
+            import signal
+            # 在后台运行
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                preexec_fn=os.setsid  # 创建新的进程组
+            )
+            print(f"✅ 服务器已在后台启动，PID: {process.pid}")
+            print(f"🌐 访问地址: http://{args.host}:{args.port}")
+            print(f"📝 日志输出到: fava.log")
+            # 将输出重定向到文件
+            with open("fava.log", "w") as log_file:
+                log_file.write(f"Fava Mirato 服务器启动\n")
+                log_file.write(f"PID: {process.pid}\n")
+                log_file.write(f"命令: {' '.join(cmd)}\n")
+                log_file.write(f"地址: http://{args.host}:{args.port}\n")
+                log_file.write("=" * 50 + "\n")
+            # 启动日志监控线程
+            import threading
+            def log_monitor():
+                with open("fava.log", "a") as log_file:
+                    while True:
+                        try:
+                            output = process.stdout.readline()
+                            if output:
+                                log_file.write(output.decode('utf-8', errors='ignore'))
+                                log_file.flush()
+                            if process.poll() is not None:
+                                break
+                        except:
+                            break
+            threading.Thread(target=log_monitor, daemon=True).start()
+            # 等待进程
+            try:
+                process.wait()
+            except KeyboardInterrupt:
+                print("\n正在停止服务器...")
+                os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+                process.wait()
+        else:
+            subprocess.run(cmd, check=True)
 
     except subprocess.CalledProcessError as e:
         print(f"错误: Fava 启动失败 (退出码: {e.returncode})")

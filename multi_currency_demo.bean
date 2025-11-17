@@ -1,0 +1,61 @@
+; 多币种示例 - 演示问题和解决方案
+option "title" "多币种测试账本"
+option "operating_currency" "CNY"  ; 设置主货币为人民币
+
+; 开设多币种账户
+2024-01-01 open Expenses:Meal:午餐 CNY, JPY, THB, USDT
+2024-01-01 open Assets:Cash CNY
+
+; 定义汇率 (Price指令)
+2024-01-01 price JPY 0.050 CNY    ; 1日元 = 0.05人民币
+2024-01-01 price THB 0.20 CNY     ; 1泰铢 = 0.2人民币
+2024-01-01 price USDT 7.20 CNY    ; 1 USDT = 7.2人民币
+
+2024-02-01 price JPY 0.051 CNY    ; 汇率变化
+2024-02-01 price THB 0.21 CNY
+2024-02-01 price USDT 7.25 CNY
+
+2024-03-01 price JPY 0.049 CNY
+2024-03-01 price THB 0.19 CNY
+2024-03-01 price USDT 7.15 CNY
+
+; 多币种交易
+2024-01-05 * "日本出差 - 午餐"
+  Expenses:Meal:午餐  1200 JPY
+  Assets:Cash
+
+2024-01-10 * "本地午餐"
+  Expenses:Meal:午餐  35 CNY
+  Assets:Cash
+
+2024-01-15 * "泰国旅游 - 午餐"
+  Expenses:Meal:午餐  250 THB
+  Assets:Cash
+
+2024-01-20 * "USDT支付午餐"
+  Expenses:Meal:午餐  10 USDT
+  Assets:Cash
+
+2024-02-05 * "日本午餐"
+  Expenses:Meal:午餐  1500 JPY
+  Assets:Cash
+
+2024-02-10 * "本地午餐"
+  Expenses:Meal:午餐  40 CNY
+  Assets:Cash
+
+2024-02-15 * "泰国午餐"
+  Expenses:Meal:午餐  300 THB
+  Assets:Cash
+
+2024-03-01 * "USDT午餐"
+  Expenses:Meal:午餐  8 USDT
+  Assets:Cash
+
+2024-03-10 * "日本午餐"
+  Expenses:Meal:午餐  1000 JPY
+  Assets:Cash
+
+2024-03-15 * "本地午餐"
+  Expenses:Meal:午餐  45 CNY
+  Assets:Cash

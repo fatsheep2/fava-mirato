@@ -589,70 +589,97 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // 安装按钮
-  document.querySelectorAll('.install-btn').forEach(btn => {
-    btn.addEventListener('click', async function() {
-        const templateId = this.dataset.id;
-        const installText = this.textContent;
-        this.disabled = true;
-        this.textContent = '{{ i18n.translate("marketplace.installing") if i18n else "安装中..." }}';
+  // 安装按钮 - 使用事件委托确保动态内容也能响应
+  document.addEventListener('click', async function(e) {
+    if (e.target && e.target.classList.contains('install-btn')) {
+      const btn = e.target;
+      const templateId = btn.dataset.id;
+      if (!templateId) {
+        console.error('[Mirato] No template ID found');
+        return;
+      }
+      
+      const installText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '{{ i18n.translate("marketplace.installing") if i18n else "安装中..." }}';
 
-        try {
-          // 使用相对路径，基于当前页面的路径
-          const apiPath = '/mirato/api/templates/install';
-          console.log('[Mirato] Installing template, API path:', apiPath);
-          const response = await fetch(apiPath, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ template_id: templateId })
-          });
-          const result = await response.json();
-
-          if (result.success) {
-            alert('{{ i18n.translate("marketplace.install_success") if i18n else "安装成功！" }}');
-            location.reload();
-          } else {
-            alert('{{ i18n.translate("marketplace.install_failed") if i18n else "安装失败" }}: ' + result.error);
-          }
-        } catch (e) {
-          alert('{{ i18n.translate("marketplace.install_failed") if i18n else "安装失败" }}: ' + e.message);
-        } finally {
-          this.disabled = false;
-          this.textContent = installText;
+      try {
+        // 使用相对路径，基于当前页面的路径
+        const apiPath = '/mirato/api/templates/install';
+        console.log('[Mirato] Installing template:', templateId, 'API path:', apiPath);
+        const response = await fetch(apiPath, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ template_id: templateId })
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
         }
-    });
+        
+        const result = await response.json();
+        console.log('[Mirato] Install response:', result);
+
+        if (result.success) {
+          alert('{{ i18n.translate("marketplace.install_success") if i18n else "安装成功！" }}');
+          location.reload();
+        } else {
+          alert('{{ i18n.translate("marketplace.install_failed") if i18n else "安装失败" }}: ' + (result.error || '未知错误'));
+        }
+      } catch (e) {
+        console.error('[Mirato] Install error:', e);
+        alert('{{ i18n.translate("marketplace.install_failed") if i18n else "安装失败" }}: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = installText;
+      }
+    }
   });
 
-  // 卸载按钮
-  document.querySelectorAll('.uninstall-btn').forEach(btn => {
-      btn.addEventListener('click', async function() {
-        const templateId = this.dataset.id;
-        const uninstallText = this.textContent;
-        if (!confirm('{{ i18n.translate("marketplace.uninstall_confirm") if i18n else "确定要卸载这个模板吗？" }}')) return;
+  // 卸载按钮 - 使用事件委托
+  document.addEventListener('click', async function(e) {
+    if (e.target && e.target.classList.contains('uninstall-btn')) {
+      const btn = e.target;
+      const templateId = btn.dataset.id;
+      if (!templateId) {
+        console.error('[Mirato] No template ID found');
+        return;
+      }
+      
+      if (!confirm('{{ i18n.translate("marketplace.uninstall_confirm") if i18n else "确定要卸载这个模板吗？" }}')) return;
 
-        this.disabled = true;
-        this.textContent = '{{ i18n.translate("marketplace.uninstalling") if i18n else "卸载中..." }}';
+      const uninstallText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '{{ i18n.translate("marketplace.uninstalling") if i18n else "卸载中..." }}';
 
-        try {
-          const response = await fetch('/mirato/api/templates/uninstall', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ template_id: templateId })
-          });
-          const result = await response.json();
-
-          if (result.success) {
-            alert('{{ i18n.translate("marketplace.uninstall_success") if i18n else "卸载成功！" }}');
-            location.reload();
-          } else {
-            alert('{{ i18n.translate("marketplace.uninstall_failed") if i18n else "卸载失败" }}: ' + result.error);
-          }
-        } catch (e) {
-          alert('{{ i18n.translate("marketplace.uninstall_failed") if i18n else "卸载失败" }}: ' + e.message);
-        } finally {
-          this.disabled = false;
-          this.textContent = uninstallText;
+      try {
+        const response = await fetch('/mirato/api/templates/uninstall', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ template_id: templateId })
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
         }
-      });
+        
+        const result = await response.json();
+        console.log('[Mirato] Uninstall response:', result);
+
+        if (result.success) {
+          alert('{{ i18n.translate("marketplace.uninstall_success") if i18n else "卸载成功！" }}');
+          location.reload();
+        } else {
+          alert('{{ i18n.translate("marketplace.uninstall_failed") if i18n else "卸载失败" }}: ' + (result.error || '未知错误'));
+        }
+      } catch (e) {
+        console.error('[Mirato] Uninstall error:', e);
+        alert('{{ i18n.translate("marketplace.uninstall_failed") if i18n else "卸载失败" }}: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = uninstallText;
+      }
+    }
   });
 
   function filterTemplates(options = {}) {

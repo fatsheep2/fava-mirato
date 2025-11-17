@@ -30,7 +30,11 @@
     {% set template_def = loaded_template.definition %}
 
     {# 执行所有查询 #}
-    {% set query_results = extension.market_engine.execute_queries(template_def, extension.ledger) %}
+    {# AI助手模板可能没有查询，需要处理空查询列表的情况 #}
+    {% set query_results = {} %}
+    {% if template_def.queries %}
+      {% set query_results = extension.market_engine.execute_queries(template_def, extension.ledger) %}
+    {% endif %}
 <div class="mirato-template-view">
   <div class="container">
     <!-- 头部 -->
@@ -318,6 +322,359 @@
             {% endif %}
             <pre><code class="language-{{ component.language }}">{{ component.content }}</code></pre>
           </div>
+
+        {% elif component.type == 'custom' and component.component == 'ai-assistant' %}
+          <div id="ai-assistant-container" class="ai-assistant-container">
+            <div class="chat-container">
+              <div id="chat-messages" class="chat-messages"></div>
+              <div class="chat-input-container">
+                <textarea id="user-input" class="chat-input" placeholder="例如：显示我最近3个月的收入趋势..." rows="3"></textarea>
+                <button id="send-button" class="send-button">发送</button>
+              </div>
+            </div>
+            <div id="result-container" class="result-container" style="display: none;">
+              <div class="result-section">
+                <h4>生成的 BQL 查询</h4>
+                <pre id="bql-query" class="bql-code"></pre>
+              </div>
+              <div class="result-section">
+                <h4>查询结果</h4>
+                <div id="query-result" class="query-result"></div>
+              </div>
+              <div class="result-section">
+                <h4>可视化图表</h4>
+                <div id="chart-container" class="ai-chart-container"></div>
+              </div>
+            </div>
+          </div>
+          <script>
+            (function() {
+              let initialized = false;
+              let initAttempts = 0;
+              const maxAttempts = 50; // 最多尝试5秒
+              
+              // 等待DOM加载完成
+              function initAIAssistant() {
+                initAttempts++;
+                const container = document.getElementById('ai-assistant-container');
+                if (!container) {
+                  if (initAttempts < maxAttempts) {
+                    setTimeout(initAIAssistant, 100);
+                  } else {
+                    console.error('[AI Assistant] Container not found after max attempts');
+                  }
+                  return;
+                }
+              
+                const userInput = document.getElementById('user-input');
+                const sendButton = document.getElementById('send-button');
+                const chatMessages = document.getElementById('chat-messages');
+                const resultContainer = document.getElementById('result-container');
+                const bqlQuery = document.getElementById('bql-query');
+                const queryResult = document.getElementById('query-result');
+                const chartContainer = document.getElementById('chart-container');
+                
+                if (!userInput || !sendButton) {
+                  if (initAttempts < maxAttempts) {
+                    setTimeout(initAIAssistant, 100);
+                  } else {
+                    console.error('[AI Assistant] Required elements not found after max attempts');
+                  }
+                  return;
+                }
+                
+                // 防止重复初始化
+                if (initialized) {
+                  return;
+                }
+                initialized = true;
+              
+                let chartInstance = null;
+              
+              function addMessage(text, isUser = true) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `chat-message ${isUser ? 'user' : 'assistant'}`;
+                messageDiv.textContent = text;
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+              }
+              
+              function showLoading() {
+                sendButton.disabled = true;
+                sendButton.textContent = '处理中...';
+              }
+              
+              function hideLoading() {
+                sendButton.disabled = false;
+                sendButton.textContent = '发送';
+              }
+              
+              async function handleQuery() {
+                const query = userInput.value.trim();
+                if (!query) return;
+                
+                addMessage(query, true);
+                userInput.value = '';
+                showLoading();
+                
+                try {
+                  const response = await fetch('/mirato/api/templates/ai-assistant/query', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: query })
+                  });
+                  
+                  const data = await response.json();
+                  
+                  if (!data.success) {
+                    addMessage('错误: ' + (data.error || '未知错误'), false);
+                    hideLoading();
+                    return;
+                  }
+                  
+                  const result = data.data;
+                  
+                  // 显示BQL查询
+                  bqlQuery.textContent = result.generated_bql;
+                  
+                  // 显示查询结果
+                  const qr = result.query_result;
+                  if (qr.success && qr.rows && qr.rows.length > 0) {
+                    let tableHtml = '<table class="ai-result-table"><thead><tr>';
+                    qr.columns.forEach(col => {
+                      tableHtml += `<th>${col}</th>`;
+                    });
+                    tableHtml += '</tr></thead><tbody>';
+                    qr.rows.slice(0, 20).forEach(row => {
+                      tableHtml += '<tr>';
+                      row.forEach(cell => {
+                        tableHtml += `<td>${cell}</td>`;
+                      });
+                      tableHtml += '</tr>';
+                    });
+                    tableHtml += '</tbody></table>';
+                    if (qr.rows.length > 20) {
+                      tableHtml += `<p class="table-footer">显示前20行，共${qr.rows.length}行</p>`;
+                    }
+                    queryResult.innerHTML = tableHtml;
+                  } else {
+                    queryResult.innerHTML = '<p>查询无结果</p>';
+                  }
+                  
+                  // 渲染图表
+                  if (result.chart_config && typeof echarts !== 'undefined') {
+                    if (chartInstance) {
+                      chartInstance.dispose();
+                    }
+                    chartContainer.innerHTML = '';
+                    const chartDom = document.createElement('div');
+                    chartDom.style.width = '100%';
+                    chartDom.style.height = '400px';
+                    chartContainer.appendChild(chartDom);
+                    chartInstance = echarts.init(chartDom);
+                    chartInstance.setOption(result.chart_config);
+                    window.addEventListener('resize', () => chartInstance.resize());
+                  } else {
+                    chartContainer.innerHTML = '<p>图表配置不可用</p>';
+                  }
+                  
+                  resultContainer.style.display = 'block';
+                  addMessage('查询完成！', false);
+                  
+                } catch (error) {
+                  addMessage('请求失败: ' + error.message, false);
+                } finally {
+                  hideLoading();
+                }
+              }
+              
+                sendButton.addEventListener('click', handleQuery);
+                userInput.addEventListener('keydown', (e) => {
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    handleQuery();
+                  }
+                });
+                
+                console.log('[AI Assistant] Initialized successfully');
+              }
+              
+              // 立即尝试初始化
+              initAIAssistant();
+              
+              // 如果DOM未准备好，也监听DOMContentLoaded
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                  if (!initialized) {
+                    initAttempts = 0; // 重置尝试次数
+                    initAIAssistant();
+                  }
+                });
+              }
+              
+              // 使用MutationObserver监听DOM变化（适用于SPA路由）
+              if (typeof MutationObserver !== 'undefined') {
+                const observer = new MutationObserver(function(mutations) {
+                  if (!initialized) {
+                    mutations.forEach(function(mutation) {
+                      if (mutation.addedNodes) {
+                        for (let i = 0; i < mutation.addedNodes.length; i++) {
+                          const node = mutation.addedNodes[i];
+                          if (node.nodeType === 1) {
+                            if (node.id === 'ai-assistant-container' || 
+                                (node.querySelector && node.querySelector('#ai-assistant-container'))) {
+                              initAttempts = 0; // 重置尝试次数
+                              setTimeout(initAIAssistant, 50);
+                            }
+                          }
+                        }
+                      }
+                    });
+                  }
+                });
+                
+                observer.observe(document.body || document.documentElement, {
+                  childList: true,
+                  subtree: true
+                });
+              }
+            })();
+          </script>
+          <style>
+            .ai-assistant-container {
+              margin-bottom: 2rem;
+            }
+            
+            .chat-container {
+              background: white;
+              border-radius: 8px;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+              padding: 1.5rem;
+              margin-bottom: 2rem;
+            }
+            
+            .chat-messages {
+              max-height: 300px;
+              overflow-y: auto;
+              margin-bottom: 1rem;
+              padding: 1rem;
+              background: #f8f9fa;
+              border-radius: 4px;
+            }
+            
+            .chat-message {
+              margin-bottom: 0.75rem;
+              padding: 0.75rem;
+              border-radius: 4px;
+            }
+            
+            .chat-message.user {
+              background: #007bff;
+              color: white;
+              margin-left: 20%;
+            }
+            
+            .chat-message.assistant {
+              background: #e9ecef;
+              color: #333;
+              margin-right: 20%;
+            }
+            
+            .chat-input-container {
+              display: flex;
+              gap: 0.5rem;
+            }
+            
+            .chat-input {
+              flex: 1;
+              padding: 0.75rem;
+              border: 1px solid #dee2e6;
+              border-radius: 4px;
+              font-family: inherit;
+              font-size: 0.95rem;
+              resize: vertical;
+            }
+            
+            .send-button {
+              padding: 0.75rem 1.5rem;
+              background: #007bff;
+              color: white;
+              border: none;
+              border-radius: 4px;
+              cursor: pointer;
+              font-weight: 500;
+              transition: background 0.2s;
+            }
+            
+            .send-button:hover:not(:disabled) {
+              background: #0056b3;
+            }
+            
+            .send-button:disabled {
+              background: #6c757d;
+              cursor: not-allowed;
+            }
+            
+            .result-container {
+              background: white;
+              border-radius: 8px;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+              padding: 1.5rem;
+            }
+            
+            .result-section {
+              margin-bottom: 2rem;
+            }
+            
+            .result-section:last-child {
+              margin-bottom: 0;
+            }
+            
+            .result-section h4 {
+              margin-bottom: 1rem;
+              color: #333;
+              font-size: 1.1rem;
+            }
+            
+            .bql-code {
+              background: #f8f9fa;
+              padding: 1rem;
+              border-radius: 4px;
+              overflow-x: auto;
+              font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+              font-size: 0.9rem;
+              border: 1px solid #dee2e6;
+            }
+            
+            .ai-result-table {
+              width: 100%;
+              border-collapse: collapse;
+              background: white;
+            }
+            
+            .ai-result-table th,
+            .ai-result-table td {
+              padding: 0.75rem;
+              text-align: left;
+              border-bottom: 1px solid #dee2e6;
+            }
+            
+            .ai-result-table th {
+              background: #f8f9fa;
+              font-weight: bold;
+            }
+            
+            .ai-result-table tbody tr:hover {
+              background: #f8f9fa;
+            }
+            
+            .ai-chart-container {
+              width: 100%;
+              min-height: 400px;
+            }
+          </style>
         {% endif %}
       {% endfor %}
     </div>

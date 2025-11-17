@@ -8,9 +8,23 @@ from typing import Any, Dict, List, Literal, Optional
 import json
 
 
-ComponentType = Literal["text", "metric", "chart", "table", "form", "alert", "loading", "code_block", "grid", "card", "row"]
+ComponentType = Literal["text", "metric", "chart", "table", "form", "alert", "loading", "code_block", "grid", "card", "row", "custom"]
 ChartType = Literal["line", "bar", "pie", "area", "scatter"]
 TemplateType = Literal["static", "interactive"]
+CurrencyDisplayMode = Literal["group_by_currency", "convert_to_base", "hybrid"]
+
+
+@dataclass
+class CurrencyDisplayConfig:
+    """
+    货币显示配置
+
+    控制模板中如何显示多币种数据
+    """
+    mode: CurrencyDisplayMode = "hybrid"
+    base_currency: str = "CNY"
+    show_breakdown: bool = True  # 是否显示币种明细
+    show_converted_total: bool = True  # 是否显示转换后的总和
 
 
 @dataclass
@@ -154,7 +168,16 @@ class RowBlock:
     show_when: Optional[str] = None
 
 
-Component = TextBlock | MetricBlock | ChartBlock | TableBlock | FormBlock | AlertBlock | LoadingBlock | CodeBlock | GridBlock | CardBlock | RowBlock
+@dataclass
+class CustomBlock:
+    """自定义组件（用于模板特定的组件）"""
+
+    type: Literal["custom"] = "custom"
+    component: str = ""  # 组件名称，如 "ai-assistant"
+    show_when: Optional[str] = None
+
+
+Component = TextBlock | MetricBlock | ChartBlock | TableBlock | FormBlock | AlertBlock | LoadingBlock | CodeBlock | GridBlock | CardBlock | RowBlock | CustomBlock
 
 
 @dataclass
@@ -181,6 +204,7 @@ class TemplateDefinition:
     layout: List[Component] = field(default_factory=list)
     placeholders: Dict[str, str] = field(default_factory=dict)
     input_form: Optional[InputForm] = None  # 交互式模板的表单
+    currency_config: Optional[CurrencyDisplayConfig] = None  # 货币显示配置
 
     @property
     def query_map(self) -> Dict[str, QueryDefinition]:
@@ -278,6 +302,11 @@ def _load_component(raw: Dict[str, Any]) -> Component:
             children=raw.get("children", []),
             show_when=raw.get("show_when"),
         )
+    if component_type == "custom":
+        return CustomBlock(
+            component=raw.get("component", ""),
+            show_when=raw.get("show_when"),
+        )
     raise ValueError(f"未知的组件类型: {component_type}")
 
 
@@ -306,6 +335,17 @@ def load_template(path: Path) -> TemplateDefinition:
             submit_endpoint=form_data.get("submit_endpoint", ""),
         )
 
+    # 加载货币显示配置（如果存在）
+    currency_config = None
+    if "currency_config" in data:
+        config_data = data["currency_config"]
+        currency_config = CurrencyDisplayConfig(
+            mode=config_data.get("mode", "hybrid"),
+            base_currency=config_data.get("base_currency", "CNY"),
+            show_breakdown=config_data.get("show_breakdown", True),
+            show_converted_total=config_data.get("show_converted_total", True),
+        )
+
     return TemplateDefinition(
         id=data["id"],
         title=data.get("title", data["id"]),
@@ -318,6 +358,7 @@ def load_template(path: Path) -> TemplateDefinition:
         layout=layout,
         placeholders=data.get("placeholders", {}),
         input_form=input_form,
+        currency_config=currency_config,
     )
 
 

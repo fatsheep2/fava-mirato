@@ -1,7 +1,7 @@
 """Fava Mirato API 路由模块"""
 
 import logging
-from typing import Dict, Any
+from typing import Dict, Any, List
 from flask import request, jsonify, current_app
 from fava.ext import FavaExtensionBase
 
@@ -9,6 +9,9 @@ logger = logging.getLogger(__name__)
 
 # 全局变量：存储扩展实例，用于路由处理
 _extension_instance: FavaExtensionBase = None
+
+# 全局变量：存储模板路由（用于延迟注册）
+_template_routes: Dict[str, Any] = {}
 
 
 def register_routes(extension: FavaExtensionBase):
@@ -307,6 +310,19 @@ def _setup_delayed_registration(app, extension):
         path = flask_request.path
         method = flask_request.method
         
+        # 检查是否是模板路由
+        if path in _template_routes:
+            route_info = _template_routes[path]
+            if method in route_info['methods']:
+                try:
+                    from flask import g
+                    g.mirato_extension = route_info['extension']
+                    g.template_id = route_info['template_id']
+                    return route_info['handler']()
+                except Exception as ex:
+                    logger.error(f"Error handling template route {path}: {ex}", exc_info=True)
+                    return jsonify({'success': False, 'error': str(ex)}), 500
+        
         # 检查是否是我们的 API 路由
         if path in _api_routes:
             route_info = _api_routes[path]
@@ -353,6 +369,41 @@ def _setup_delayed_registration(app, extension):
             """WSGI 中间件：拦截我们的 API 请求"""
             path = environ.get('PATH_INFO', '')
             method = environ.get('REQUEST_METHOD', '')
+            
+            # 检查是否是模板路由
+            if path in _template_routes:
+                route_info = _template_routes[path]
+                if method in route_info['methods']:
+                    try:
+                        with app.request_context(environ):
+                            from flask import g, request as flask_request
+                            g.mirato_extension = route_info['extension']
+                            g.template_id = route_info['template_id']
+                            # 调用原始handler（它会在内部使用g对象）
+                            handler_func = route_info['handler']
+                            if callable(handler_func):
+                                response = handler_func()
+                                # 确保response是Flask Response对象
+                                if hasattr(response, '__call__'):
+                                    return response(environ, start_response)
+                                else:
+                                    # 如果不是Response对象，尝试转换为Response
+                                    from flask import make_response
+                                    resp = make_response(response)
+                                    return resp(environ, start_response)
+                            else:
+                                raise ValueError(f"Handler for {path} is not callable: {type(handler_func)}")
+                    except Exception as ex:
+                        logger.error(f"Error handling template route {path}: {ex}", exc_info=True)
+                        import traceback
+                        error_trace = traceback.format_exc()
+                        logger.error(f"Full traceback: {error_trace}")
+                        error_response = jsonify({
+                            'success': False, 
+                            'error': str(ex),
+                            'traceback': error_trace if logger.level <= logging.DEBUG else None
+                        })
+                        return error_response(environ, start_response)
             
             # 检查是否是我们的 API 路由
             if path in _api_routes:
@@ -413,6 +464,87 @@ def _setup_delayed_registration(app, extension):
         logger.error(f"Failed to register WSGI middleware: {e}", exc_info=True)
         import traceback
         traceback.print_exc()
+
+
+def _register_template_route(app, path: str, handler, methods: List[str], template_id: str, extension: FavaExtensionBase):
+    """
+    注册模板路由
+    
+    Args:
+        app: Flask应用实例
+        path: 完整路由路径
+        handler: 路由处理函数
+        methods: HTTP方法列表
+        template_id: 模板ID
+        extension: MiratoExtension实例
+    """
+    # 保存handler和extension的引用（用于闭包）
+    handler_ref = handler
+    extension_ref = extension
+    template_id_ref = template_id
+    
+    def wrapped_handler():
+        """包装handler，确保可以访问extension和template_context"""
+        from flask import g
+        # 将extension存储到g对象中，供handler使用
+        g.mirato_extension = extension_ref
+        g.template_id = template_id_ref
+        try:
+            return handler_ref()
+        except Exception as e:
+            logger.error(f"Template route handler failed for {path}: {e}", exc_info=True)
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            }), 500
+    
+    # 同时添加到全局模板路由字典（用于延迟注册）
+    _template_routes[path] = {
+        'handler': handler_ref,  # 原始handler
+        'wrapped_handler': wrapped_handler,  # 包装后的handler（用于直接注册）
+        'methods': methods,
+        'template_id': template_id_ref,
+        'extension': extension_ref
+    }
+    
+    try:
+        route_name = f'mirato_template_{template_id_ref}_{path.replace("/", "_").replace("-", "_")}'
+        app.add_url_rule(path, route_name, wrapped_handler, methods=methods)
+        logger.info(f"Registered template route: {path} for template {template_id_ref}")
+    except Exception as e:
+        logger.warning(f"Cannot register template route {path} directly (will use delayed registration): {e}")
+        # 不抛出异常，使用延迟注册
+
+
+def _add_template_route_to_delayed_registry(app, path: str, handler, methods: List[str], template_id: str, extension: FavaExtensionBase):
+    """将模板路由添加到延迟注册字典"""
+    # 保存引用（用于闭包）
+    handler_ref = handler
+    extension_ref = extension
+    template_id_ref = template_id
+    
+    def wrapped_handler():
+        """包装handler，确保可以访问extension和template_context"""
+        from flask import g
+        g.mirato_extension = extension_ref
+        g.template_id = template_id_ref
+        try:
+            return handler_ref()
+        except Exception as e:
+            logger.error(f"Template route handler failed for {path}: {e}", exc_info=True)
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            }), 500
+    
+    _template_routes[path] = {
+        'handler': handler_ref,  # 原始handler
+        'wrapped_handler': wrapped_handler,  # 包装后的handler
+        'methods': methods,
+        'template_id': template_id_ref,
+        'extension': extension_ref
+    }
+    logger.info(f"Added template route to delayed registry: {path} for template {template_id_ref}")
 
 
 def _get_extension() -> FavaExtensionBase:

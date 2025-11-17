@@ -1,9 +1,528 @@
-option "title" "Sample"
+option "title" "Sample Beancount Ledger"
 option "operating_currency" "USD"
+option "name_assets" "Assets"
+option "name_liabilities" "Liabilities"
+option "name_equity" "Equity"
+option "name_income" "Income"
+option "name_expenses" "Expenses"
 
-2010-01-01 open Assets:Cash USD
-2010-01-01 open Expenses:Food USD
-2010-01-02 * "Lunch"
-  Assets:Cash  -10 USD
-  Expenses:Food  10 USD
-2010-01-03 custom "fava-extension" "fava_mirato"
+; ============================================
+; 账户定义 (2020-2024)
+; ============================================
+
+; 资产账户
+2020-01-01 open Assets:Cash:Wallet USD
+2020-01-01 open Assets:Bank:Checking USD
+2020-01-01 open Assets:Bank:Savings USD
+2020-01-01 open Assets:Investments:Stocks USD
+2020-01-01 open Assets:Investments:Crypto USD
+2020-01-01 open Assets:Investments:Retirement:401k USD
+2020-01-01 open Assets:Property:Home USD
+2020-01-01 open Assets:Property:Car USD
+2020-01-01 open Assets:Receivables:Work USD
+
+; 负债账户
+2020-01-01 open Liabilities:CreditCard:Visa USD
+2020-01-01 open Liabilities:CreditCard:Mastercard USD
+2020-01-01 open Liabilities:Loans:Student USD
+2020-01-01 open Liabilities:Loans:Car USD
+2020-01-01 open Liabilities:Loans:Mortgage USD
+
+; 收入账户
+2020-01-01 open Income:Salary:Main USD
+2020-01-01 open Income:Salary:Bonus USD
+2020-01-01 open Income:Investment:Dividends USD
+2020-01-01 open Income:Investment:CapitalGains USD
+2020-01-01 open Income:Freelance:Consulting USD
+2020-01-01 open Income:Other:Interest USD
+
+; 支出账户
+2020-01-01 open Expenses:Food:Groceries USD
+2020-01-01 open Expenses:Food:Restaurant USD
+2020-01-01 open Expenses:Food:Coffee USD
+2020-01-01 open Expenses:Transportation:Gas USD
+2020-01-01 open Expenses:Transportation:PublicTransit USD
+2020-01-01 open Expenses:Transportation:Parking USD
+2020-01-01 open Expenses:Housing:Rent USD
+2020-01-01 open Expenses:Housing:Utilities:Electric USD
+2020-01-01 open Expenses:Housing:Utilities:Water USD
+2020-01-01 open Expenses:Housing:Utilities:Internet USD
+2020-01-01 open Expenses:Housing:Maintenance USD
+2020-01-01 open Expenses:Healthcare:Doctor USD
+2020-01-01 open Expenses:Healthcare:Pharmacy USD
+2020-01-01 open Expenses:Healthcare:Insurance USD
+2020-01-01 open Expenses:Entertainment:Movies USD
+2020-01-01 open Expenses:Entertainment:Games USD
+2020-01-01 open Expenses:Entertainment:Streaming USD
+2020-01-01 open Expenses:Shopping:Clothing USD
+2020-01-01 open Expenses:Shopping:Electronics USD
+2020-01-01 open Expenses:Education:Tuition USD
+2020-01-01 open Expenses:Education:Books USD
+2020-01-01 open Expenses:Personal:Gym USD
+2020-01-01 open Expenses:Personal:Haircut USD
+2020-01-01 open Expenses:Travel:Flights USD
+2020-01-01 open Expenses:Travel:Hotels USD
+2020-01-01 open Expenses:Travel:Food USD
+2020-01-01 open Expenses:Insurance:Car USD
+2020-01-01 open Expenses:Insurance:Health USD
+2020-01-01 open Expenses:Taxes:Federal USD
+2020-01-01 open Expenses:Taxes:State USD
+
+; ============================================
+; 初始余额设置 (2020年1月1日)
+; ============================================
+
+2020-01-01 open Equity:OpeningBalances USD
+
+2020-01-01 * "Opening Balances"
+  Assets:Cash:Wallet  500.00 USD
+  Assets:Bank:Checking  5000.00 USD
+  Assets:Bank:Savings  15000.00 USD
+  Assets:Investments:Stocks  25000.00 USD
+  Assets:Investments:Crypto  5000.00 USD
+  Assets:Investments:Retirement:401k  50000.00 USD
+  Assets:Property:Home  300000.00 USD
+  Assets:Property:Car  20000.00 USD
+  Liabilities:CreditCard:Visa  -1200.00 USD
+  Liabilities:CreditCard:Mastercard  -800.00 USD
+  Liabilities:Loans:Student  -15000.00 USD
+  Liabilities:Loans:Car  -12000.00 USD
+  Liabilities:Loans:Mortgage  -250000.00 USD
+  Equity:OpeningBalances  -141500.00 USD
+
+; ============================================
+; 2020年交易记录
+; ============================================
+
+; 1月 - 工资和日常支出
+2020-01-15 * "Salary - January"
+  Assets:Bank:Checking  5000.00 USD
+  Income:Salary:Main  -5000.00 USD
+
+2020-01-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -85.50 USD
+  Expenses:Food:Groceries  85.50 USD
+
+2020-01-08 * "Coffee Shop"
+  Assets:Cash:Wallet  -4.50 USD
+  Expenses:Food:Coffee  4.50 USD
+
+2020-01-10 * "Restaurant Dinner"
+  Liabilities:CreditCard:Visa  -45.00 USD
+  Expenses:Food:Restaurant  45.00 USD
+
+2020-01-12 * "Gas Station"
+  Assets:Bank:Checking  -35.00 USD
+  Expenses:Transportation:Gas  35.00 USD
+
+2020-01-15 * "Electric Bill"
+  Assets:Bank:Checking  -120.00 USD
+  Expenses:Housing:Utilities:Electric  120.00 USD
+
+2020-01-18 * "Internet Bill"
+  Assets:Bank:Checking  -60.00 USD
+  Expenses:Housing:Utilities:Internet  60.00 USD
+
+2020-01-20 * "Movie Tickets"
+  Liabilities:CreditCard:Mastercard  -25.00 USD
+  Expenses:Entertainment:Movies  25.00 USD
+
+2020-01-25 * "Pharmacy"
+  Assets:Bank:Checking  -35.50 USD
+  Expenses:Healthcare:Pharmacy  35.50 USD
+
+2020-01-28 * "Credit Card Payment"
+  Assets:Bank:Checking  -1200.00 USD
+  Liabilities:CreditCard:Visa  1200.00 USD
+
+; 2月
+2020-02-15 * "Salary - February"
+  Assets:Bank:Checking  5000.00 USD
+  Income:Salary:Main  -5000.00 USD
+
+2020-02-03 * "Grocery Shopping"
+  Assets:Bank:Checking  -92.30 USD
+  Expenses:Food:Groceries  92.30 USD
+
+2020-02-07 * "Restaurant Lunch"
+  Assets:Bank:Checking  -28.50 USD
+  Expenses:Food:Restaurant  28.50 USD
+
+2020-02-10 * "Car Insurance"
+  Assets:Bank:Checking  -150.00 USD
+  Expenses:Insurance:Car  150.00 USD
+
+2020-02-14 * "Valentine's Day Dinner"
+  Liabilities:CreditCard:Visa  -120.00 USD
+  Expenses:Food:Restaurant  120.00 USD
+
+2020-02-18 * "Water Bill"
+  Assets:Bank:Checking  -45.00 USD
+  Expenses:Housing:Utilities:Water  45.00 USD
+
+2020-02-20 * "Gym Membership"
+  Assets:Bank:Checking  -50.00 USD
+  Expenses:Personal:Gym  50.00 USD
+
+2020-02-25 * "Haircut"
+  Assets:Cash:Wallet  -25.00 USD
+  Expenses:Personal:Haircut  25.00 USD
+
+2020-02-28 * "Credit Card Payment"
+  Assets:Bank:Checking  -800.00 USD
+  Liabilities:CreditCard:Mastercard  800.00 USD
+
+; 3月
+2020-03-15 * "Salary - March"
+  Assets:Bank:Checking  5000.00 USD
+  Income:Salary:Main  -5000.00 USD
+
+2020-03-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -78.90 USD
+  Expenses:Food:Groceries  78.90 USD
+
+2020-03-10 * "Doctor Visit"
+  Assets:Bank:Checking  -150.00 USD
+  Expenses:Healthcare:Doctor  150.00 USD
+
+2020-03-12 * "Public Transit Pass"
+  Assets:Bank:Checking  -80.00 USD
+  Expenses:Transportation:PublicTransit  80.00 USD
+
+2020-03-15 * "Streaming Service"
+  Liabilities:CreditCard:Visa  -15.00 USD
+  Expenses:Entertainment:Streaming  15.00 USD
+
+2020-03-20 * "Shopping - Clothing"
+  Liabilities:CreditCard:Mastercard  -180.00 USD
+  Expenses:Shopping:Clothing  180.00 USD
+
+2020-03-25 * "Car Loan Payment"
+  Assets:Bank:Checking  -350.00 USD
+  Liabilities:Loans:Car  350.00 USD
+
+2020-03-28 * "Student Loan Payment"
+  Assets:Bank:Checking  -200.00 USD
+  Liabilities:Loans:Student  200.00 USD
+
+; ============================================
+; 2021年交易记录
+; ============================================
+
+; 1月
+2021-01-15 * "Salary - January"
+  Assets:Bank:Checking  5200.00 USD
+  Income:Salary:Main  -5200.00 USD
+
+2021-01-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -95.20 USD
+  Expenses:Food:Groceries  95.20 USD
+
+2021-01-10 * "Investment - Stock Purchase"
+  Assets:Investments:Stocks  -2000.00 USD
+  Assets:Bank:Checking  2000.00 USD
+
+2021-01-15 * "Dividend Income"
+  Assets:Bank:Checking  150.00 USD
+  Income:Investment:Dividends  -150.00 USD
+
+2021-01-20 * "Restaurant"
+  Assets:Bank:Checking  -55.00 USD
+  Expenses:Food:Restaurant  55.00 USD
+
+2021-01-25 * "Mortgage Payment"
+  Assets:Bank:Checking  -1800.00 USD
+  Liabilities:Loans:Mortgage  1800.00 USD
+
+; 2月
+2021-02-15 * "Salary - February"
+  Assets:Bank:Checking  5200.00 USD
+  Income:Salary:Main  -5200.00 USD
+
+2021-02-10 * "Bonus Payment"
+  Assets:Bank:Checking  2000.00 USD
+  Income:Salary:Bonus  -2000.00 USD
+
+2021-02-12 * "Grocery Shopping"
+  Assets:Bank:Checking  -88.50 USD
+  Expenses:Food:Groceries  88.50 USD
+
+2021-02-18 * "Travel - Flight Ticket"
+  Liabilities:CreditCard:Visa  -450.00 USD
+  Expenses:Travel:Flights  450.00 USD
+
+2021-02-20 * "Travel - Hotel"
+  Liabilities:CreditCard:Visa  -320.00 USD
+  Expenses:Travel:Hotels  320.00 USD
+
+2021-02-22 * "Travel - Food"
+  Assets:Cash:Wallet  -120.00 USD
+  Expenses:Travel:Food  120.00 USD
+
+; 3月
+2021-03-15 * "Salary - March"
+  Assets:Bank:Checking  5200.00 USD
+  Income:Salary:Main  -5200.00 USD
+
+2021-03-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -102.30 USD
+  Expenses:Food:Groceries  102.30 USD
+
+2021-03-10 * "Crypto Investment"
+  Assets:Investments:Crypto  -1000.00 USD
+  Assets:Bank:Checking  1000.00 USD
+
+2021-03-15 * "401k Contribution"
+  Assets:Investments:Retirement:401k  -500.00 USD
+  Assets:Bank:Checking  500.00 USD
+
+2021-03-20 * "Shopping - Electronics"
+  Liabilities:CreditCard:Mastercard  -800.00 USD
+  Expenses:Shopping:Electronics  800.00 USD
+
+2021-03-25 * "Education - Books"
+  Assets:Bank:Checking  -125.00 USD
+  Expenses:Education:Books  125.00 USD
+
+; ============================================
+; 2022年交易记录
+; ============================================
+
+; 1月
+2022-01-15 * "Salary - January"
+  Assets:Bank:Checking  5500.00 USD
+  Income:Salary:Main  -5500.00 USD
+
+2022-01-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -105.80 USD
+  Expenses:Food:Groceries  105.80 USD
+
+2022-01-10 * "Capital Gains"
+  Assets:Bank:Checking  500.00 USD
+  Income:Investment:CapitalGains  -500.00 USD
+
+2022-01-15 * "Freelance Income"
+  Assets:Bank:Checking  1200.00 USD
+  Income:Freelance:Consulting  -1200.00 USD
+
+2022-01-20 * "Restaurant"
+  Assets:Bank:Checking  -65.00 USD
+  Expenses:Food:Restaurant  65.00 USD
+
+2022-01-25 * "Mortgage Payment"
+  Assets:Bank:Checking  -1800.00 USD
+  Liabilities:Loans:Mortgage  1800.00 USD
+
+; 2月
+2022-02-15 * "Salary - February"
+  Assets:Bank:Checking  5500.00 USD
+  Income:Salary:Main  -5500.00 USD
+
+2022-02-10 * "Grocery Shopping"
+  Assets:Bank:Checking  -98.50 USD
+  Expenses:Food:Groceries  98.50 USD
+
+2022-02-15 * "Interest Income"
+  Assets:Bank:Savings  25.00 USD
+  Income:Other:Interest  -25.00 USD
+
+2022-02-20 * "Healthcare Insurance"
+  Assets:Bank:Checking  -300.00 USD
+  Expenses:Healthcare:Insurance  300.00 USD
+
+2022-02-25 * "Entertainment - Games"
+  Liabilities:CreditCard:Visa  -60.00 USD
+  Expenses:Entertainment:Games  60.00 USD
+
+; 3月
+2022-03-15 * "Salary - March"
+  Assets:Bank:Checking  5500.00 USD
+  Income:Salary:Main  -5500.00 USD
+
+2022-03-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -112.40 USD
+  Expenses:Food:Groceries  112.40 USD
+
+2022-03-10 * "Tax Payment - Federal"
+  Assets:Bank:Checking  -1200.00 USD
+  Expenses:Taxes:Federal  1200.00 USD
+
+2022-03-12 * "Tax Payment - State"
+  Assets:Bank:Checking  -350.00 USD
+  Expenses:Taxes:State  350.00 USD
+
+2022-03-20 * "Housing Maintenance"
+  Assets:Bank:Checking  -450.00 USD
+  Expenses:Housing:Maintenance  450.00 USD
+
+2022-03-25 * "Car Loan Payment"
+  Assets:Bank:Checking  -350.00 USD
+  Liabilities:Loans:Car  350.00 USD
+
+; ============================================
+; 2023年交易记录
+; ============================================
+
+; 1月
+2023-01-15 * "Salary - January"
+  Assets:Bank:Checking  5800.00 USD
+  Income:Salary:Main  -5800.00 USD
+
+2023-01-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -115.60 USD
+  Expenses:Food:Groceries  115.60 USD
+
+2023-01-10 * "Dividend Income"
+  Assets:Bank:Checking  200.00 USD
+  Income:Investment:Dividends  -200.00 USD
+
+2023-01-15 * "Coffee Shop"
+  Assets:Cash:Wallet  -5.50 USD
+  Expenses:Food:Coffee  5.50 USD
+
+2023-01-20 * "Restaurant"
+  Assets:Bank:Checking  -75.00 USD
+  Expenses:Food:Restaurant  75.00 USD
+
+2023-01-25 * "Mortgage Payment"
+  Assets:Bank:Checking  -1800.00 USD
+  Liabilities:Loans:Mortgage  1800.00 USD
+
+; 2月
+2023-02-15 * "Salary - February"
+  Assets:Bank:Checking  5800.00 USD
+  Income:Salary:Main  -5800.00 USD
+
+2023-02-10 * "Bonus Payment"
+  Assets:Bank:Checking  3000.00 USD
+  Income:Salary:Bonus  -3000.00 USD
+
+2023-02-12 * "Grocery Shopping"
+  Assets:Bank:Checking  -108.90 USD
+  Expenses:Food:Groceries  108.90 USD
+
+2023-02-18 * "Gas Station"
+  Assets:Bank:Checking  -42.00 USD
+  Expenses:Transportation:Gas  42.00 USD
+
+2023-02-20 * "Parking Fee"
+  Assets:Cash:Wallet  -15.00 USD
+  Expenses:Transportation:Parking  15.00 USD
+
+2023-02-25 * "Streaming Service"
+  Liabilities:CreditCard:Visa  -15.00 USD
+  Expenses:Entertainment:Streaming  15.00 USD
+
+; 3月
+2023-03-15 * "Salary - March"
+  Assets:Bank:Checking  5800.00 USD
+  Income:Salary:Main  -5800.00 USD
+
+2023-03-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -125.30 USD
+  Expenses:Food:Groceries  125.30 USD
+
+2023-03-10 * "Investment - Stock Purchase"
+  Assets:Investments:Stocks  -3000.00 USD
+  Assets:Bank:Checking  3000.00 USD
+
+2023-03-15 * "401k Contribution"
+  Assets:Investments:Retirement:401k  -600.00 USD
+  Assets:Bank:Checking  600.00 USD
+
+2023-03-20 * "Shopping - Clothing"
+  Liabilities:CreditCard:Mastercard  -220.00 USD
+  Expenses:Shopping:Clothing  220.00 USD
+
+2023-03-25 * "Student Loan Payment"
+  Assets:Bank:Checking  -200.00 USD
+  Liabilities:Loans:Student  200.00 USD
+
+; ============================================
+; 2024年交易记录
+; ============================================
+
+; 1月
+2024-01-15 * "Salary - January"
+  Assets:Bank:Checking  6000.00 USD
+  Income:Salary:Main  -6000.00 USD
+
+2024-01-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -130.50 USD
+  Expenses:Food:Groceries  130.50 USD
+
+2024-01-10 * "Capital Gains"
+  Assets:Bank:Checking  750.00 USD
+  Income:Investment:CapitalGains  -750.00 USD
+
+2024-01-15 * "Freelance Income"
+  Assets:Bank:Checking  1500.00 USD
+  Income:Freelance:Consulting  -1500.00 USD
+
+2024-01-20 * "Restaurant"
+  Assets:Bank:Checking  -85.00 USD
+  Expenses:Food:Restaurant  85.00 USD
+
+2024-01-25 * "Mortgage Payment"
+  Assets:Bank:Checking  -1800.00 USD
+  Liabilities:Loans:Mortgage  1800.00 USD
+
+; 2月
+2024-02-15 * "Salary - February"
+  Assets:Bank:Checking  6000.00 USD
+  Income:Salary:Main  -6000.00 USD
+
+2024-02-10 * "Grocery Shopping"
+  Assets:Bank:Checking  -118.70 USD
+  Expenses:Food:Groceries  118.70 USD
+
+2024-02-15 * "Dividend Income"
+  Assets:Bank:Checking  180.00 USD
+  Income:Investment:Dividends  -180.00 USD
+
+2024-02-20 * "Travel - Flight"
+  Liabilities:CreditCard:Visa  -520.00 USD
+  Expenses:Travel:Flights  520.00 USD
+
+2024-02-22 * "Travel - Hotel"
+  Liabilities:CreditCard:Visa  -380.00 USD
+  Expenses:Travel:Hotels  380.00 USD
+
+2024-02-24 * "Travel - Food"
+  Assets:Cash:Wallet  -150.00 USD
+  Expenses:Travel:Food  150.00 USD
+
+; 3月
+2024-03-15 * "Salary - March"
+  Assets:Bank:Checking  6000.00 USD
+  Income:Salary:Main  -6000.00 USD
+
+2024-03-05 * "Grocery Shopping"
+  Assets:Bank:Checking  -142.80 USD
+  Expenses:Food:Groceries  142.80 USD
+
+2024-03-10 * "Crypto Investment"
+  Assets:Investments:Crypto  -1500.00 USD
+  Assets:Bank:Checking  1500.00 USD
+
+2024-03-15 * "401k Contribution"
+  Assets:Investments:Retirement:401k  -700.00 USD
+  Assets:Bank:Checking  700.00 USD
+
+2024-03-20 * "Shopping - Electronics"
+  Liabilities:CreditCard:Mastercard  -950.00 USD
+  Expenses:Shopping:Electronics  950.00 USD
+
+2024-03-25 * "Education - Tuition"
+  Assets:Bank:Checking  -2500.00 USD
+  Expenses:Education:Tuition  2500.00 USD
+
+2024-03-28 * "Car Loan Payment"
+  Assets:Bank:Checking  -350.00 USD
+  Liabilities:Loans:Car  350.00 USD
+
+; ============================================
+; Fava Mirato Extension
+; ============================================
+
+2020-01-03 custom "fava-extension" "fava_mirato"

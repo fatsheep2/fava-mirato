@@ -1,0 +1,6 @@
+Fava Mirato 服务器启动
+PID: 2813779
+命令: /home/fatsheep/programs/self/beancount/fava-mirato/.venv/bin/fava /home/fatsheep/programs/self/beancount/fava-mirato/sample.bean --host 0.0.0.0 --port 5000
+地址: http://0.0.0.0:5000
+==================================================
+Starting Fava on http://0.0.0.0:5000

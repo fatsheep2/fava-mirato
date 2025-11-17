@@ -2,45 +2,51 @@
   "id": "income-expenses-analysis",
   "title": "收支分析",
   "description": "详细分析收入和支出情况,包括月度趋势、分类统计和对比",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": "Fava Mirato Team",
   "category": "analysis",
-  "tags": ["income", "expenses", "cashflow", "analysis", "detailed"],
+  "tags": [
+    "income",
+    "expenses",
+    "cashflow",
+    "analysis",
+    "detailed"
+  ],
   "type": "static",
   "queries": [
     {
       "name": "monthly_income",
-      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Income' GROUP BY year, month ORDER BY year, month",
+      "bql": "SELECT year, month, sum(number) AS total FROM postings WHERE account ~ '^Income' GROUP BY year, month, currency ORDER BY year, month",
       "description": "月度收入"
     },
     {
       "name": "monthly_expenses",
-      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY year, month ORDER BY year, month",
+      "bql": "SELECT year, month, sum(number) AS total FROM postings WHERE account ~ '^Expenses' GROUP BY year, month, currency ORDER BY year, month",
       "description": "月度支出"
     },
     {
       "name": "total_income",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Income'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^Income' GROUP BY currency",
       "description": "总收入"
     },
     {
       "name": "total_expenses",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Expenses'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^Expenses' GROUP BY currency",
       "description": "总支出"
     },
     {
       "name": "income_by_category",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Income' GROUP BY account ORDER BY total",
+      "bql": "SELECT account, sum(number) AS total FROM postings WHERE account ~ '^Income' GROUP BY account, currency ORDER BY total",
       "description": "收入分类"
     },
     {
       "name": "expenses_by_category",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY account ORDER BY total DESC LIMIT 15",
+      "bql": "SELECT account, sum(number) AS total FROM postings WHERE account ~ '^Expenses' GROUP BY account, currency ORDER BY total DESC LIMIT 15",
       "description": "支出分类"
     },
     {
       "name": "top_expenses",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY account ORDER BY total DESC LIMIT 10",
+      "bql": "SELECT account, sum(number) AS total FROM postings WHERE account ~ '^Expenses' GROUP BY account, currency ORDER BY total DESC LIMIT 10",
       "description": "最大支出项"
     }
   ],
@@ -114,7 +120,11 @@
     {
       "type": "table",
       "query": "income_by_category",
-      "columns": ["account", "total"]
+      "columns": [
+        "account",
+        "currency",
+        "total"
+      ]
     },
     {
       "type": "text",
@@ -144,8 +154,18 @@
     {
       "type": "table",
       "query": "expenses_by_category",
-      "columns": ["account", "total"],
+      "columns": [
+        "account",
+        "currency",
+        "total"
+      ],
       "limit": 15
     }
-  ]
+  ],
+  "currency_config": {
+    "mode": "hybrid",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": true
+  }
 }

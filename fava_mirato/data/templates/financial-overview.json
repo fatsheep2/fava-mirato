@@ -2,68 +2,65 @@
   "id": "financial-overview",
   "title": "财务总览",
   "description": "综合财务仪表板：资产、负债、收支情况和健康度指标",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "author": "Fava Mirato Team",
   "category": "dashboard",
   "tags": ["overview", "dashboard", "assets", "liabilities", "income", "expenses", "health"],
   "type": "static",
+  "currency_config": {
+    "mode": "hybrid",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": true
+  },
   "queries": [
     {
-      "name": "total_assets",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
-      "description": "总资产"
+      "name": "total_assets_by_currency",
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Assets' GROUP BY currency ORDER BY total DESC",
+      "description": "按币种统计总资产"
     },
     {
-      "name": "total_liabilities",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Liabilities'",
-      "description": "总负债"
+      "name": "total_liabilities_by_currency",
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Liabilities' GROUP BY currency ORDER BY total DESC",
+      "description": "按币种统计总负债"
     },
     {
-      "name": "net_worth",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^(Assets|Liabilities)'",
-      "description": "净资产"
+      "name": "liquid_assets_by_currency",
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Assets:(Cash|Bank|Checking|Savings)' GROUP BY currency ORDER BY total DESC",
+      "description": "按币种统计流动资产"
     },
     {
-      "name": "liquid_assets",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets:(Cash|Bank|Checking|Savings)'",
-      "description": "流动资产"
-    },
-    {
-      "name": "investment_assets",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets:(Investment|Stock|Bond|Fund)'",
-      "description": "投资资产"
+      "name": "investment_assets_by_currency",
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Assets:(Investment|Stock|Bond|Fund|Crypto|Retirement)' GROUP BY currency ORDER BY total DESC",
+      "description": "按币种统计投资资产"
     },
     {
       "name": "monthly_income",
-      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Income' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
-      "description": "近12月收入"
+      "bql": "SELECT year, month, currency, sum(number) AS total FROM postings WHERE account ~ '^Income' GROUP BY year, month, currency ORDER BY year DESC, month DESC LIMIT 36",
+      "description": "近12月收入(按币种)"
     },
     {
       "name": "monthly_expenses",
-      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
-      "description": "近12月支出"
+      "bql": "SELECT year, month, currency, sum(number) AS total FROM postings WHERE account ~ '^Expenses' GROUP BY year, month, currency ORDER BY year DESC, month DESC LIMIT 36",
+      "description": "近12月支出(按币种)"
     },
     {
       "name": "recent_income",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Income' AND year = year(today()) AND month >= month(today()) - 3",
-      "description": "最近3月收入"
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Income' AND date >= date_add(today(), -90) GROUP BY currency ORDER BY total",
+      "description": "最近3月收入(按币种)"
     },
     {
       "name": "recent_expenses",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Expenses' AND year = year(today()) AND month >= month(today()) - 3",
-      "description": "最近3月支出"
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Expenses' AND date >= date_add(today(), -90) GROUP BY currency ORDER BY total DESC",
+      "description": "最近3月支出(按币种)"
     },
     {
       "name": "expense_by_category",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY account ORDER BY total DESC LIMIT 10",
-      "description": "支出分类"
+      "bql": "SELECT account, currency, sum(number) AS total FROM postings WHERE account ~ '^Expenses' AND date >= date_add(today(), -90) GROUP BY account, currency ORDER BY total DESC LIMIT 20",
+      "description": "支出分类(最近3个月)"
     }
   ],
-  "placeholders": {
-    "资产总额": "total_assets.total",
-    "负债总额": "total_liabilities.total",
-    "净资产": "net_worth.total"
-  },
+  "placeholders": {},
   "layout": [
     {
       "type": "text",
@@ -72,7 +69,7 @@
     },
     {
       "type": "text",
-      "content": "当前净资产: <strong>#bql净资产</strong>",
+      "content": "综合查看你的资产、负债和收支状况。所有金额支持多币种显示。",
       "variant": "info"
     },
     {
@@ -81,48 +78,59 @@
       "variant": "normal"
     },
     {
-      "type": "grid",
-      "columns": 3,
-      "gap": "1.5rem",
-      "items": [
-        {
-          "type": "metric",
-          "title": "净资产",
-          "value": "{{net_worth.total}}",
-          "helper": "总资产 - 总负债"
-        },
-        {
-          "type": "metric",
-          "title": "总资产",
-          "value": "{{total_assets.total}}",
-          "helper": "所有资产账户余额总和"
-        },
-        {
-          "type": "metric",
-          "title": "总负债",
-          "value": "{{total_liabilities.total}}",
-          "helper": "所有负债账户余额总和"
-        }
-      ]
+      "type": "text",
+      "content": "### 总资产",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "total_assets_by_currency",
+      "columns": ["currency", "total"],
+      "limit": 20
+    },
+    {
+      "type": "text",
+      "content": "### 总负债",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "total_liabilities_by_currency",
+      "columns": ["currency", "total"],
+      "limit": 20
+    },
+    {
+      "type": "text",
+      "content": "### 资产分布",
+      "variant": "normal"
     },
     {
       "type": "grid",
       "columns": 2,
       "gap": "1.5rem",
-      "items": [
-        {
-          "type": "metric",
-          "title": "流动资产",
-          "value": "{{liquid_assets.total}}",
-          "helper": "现金和银行存款"
-        },
-        {
-          "type": "metric",
-          "title": "投资资产",
-          "value": "{{investment_assets.total}}",
-          "helper": "股票、基金等投资"
-        }
-      ]
+      "items": []
+    },
+    {
+      "type": "text",
+      "content": "#### 流动资产 (现金和银行存款)",
+      "variant": "muted"
+    },
+    {
+      "type": "table",
+      "query": "liquid_assets_by_currency",
+      "columns": ["currency", "total"],
+      "limit": 10
+    },
+    {
+      "type": "text",
+      "content": "#### 投资资产 (股票、基金等)",
+      "variant": "muted"
+    },
+    {
+      "type": "table",
+      "query": "investment_assets_by_currency",
+      "columns": ["currency", "total"],
+      "limit": 10
     },
     {
       "type": "text",
@@ -133,66 +141,45 @@
       "type": "grid",
       "columns": 2,
       "gap": "1.5rem",
-      "items": [
-        {
-          "type": "metric",
-          "title": "近3月收入",
-          "value": "{{recent_income.total}}",
-          "helper": "最近3个月的收入总和"
-        },
-        {
-          "type": "metric",
-          "title": "近3月支出",
-          "value": "{{recent_expenses.total}}",
-          "helper": "最近3个月的支出总和"
-        }
-      ]
+      "items": []
     },
     {
       "type": "text",
-      "content": "## 📈 趋势分析",
+      "content": "### 近3月收入",
       "variant": "normal"
     },
     {
-      "type": "chart",
-      "chart_type": "line",
-      "query": "monthly_income",
-      "x_key": "month",
-      "y_key": "total",
-      "options": {
-        "title": "月度收入趋势"
-      }
-    },
-    {
-      "type": "chart",
-      "chart_type": "line",
-      "query": "monthly_expenses",
-      "x_key": "month",
-      "y_key": "total",
-      "options": {
-        "title": "月度支出趋势"
-      }
+      "type": "table",
+      "query": "recent_income",
+      "columns": ["currency", "total"],
+      "limit": 10
     },
     {
       "type": "text",
-      "content": "## 💳 支出分析",
+      "content": "### 近3月支出",
       "variant": "normal"
     },
     {
-      "type": "chart",
-      "chart_type": "pie",
-      "query": "expense_by_category",
-      "x_key": "account",
-      "y_key": "total",
-      "options": {
-        "title": "支出类别分布"
-      }
+      "type": "table",
+      "query": "recent_expenses",
+      "columns": ["currency", "total"],
+      "limit": 10
+    },
+    {
+      "type": "text",
+      "content": "## 💳 支出分析 (最近3个月)",
+      "variant": "normal"
     },
     {
       "type": "table",
       "query": "expense_by_category",
-      "columns": ["account", "total"],
-      "limit": 10
+      "columns": ["account", "currency", "total"],
+      "limit": 20
+    },
+    {
+      "type": "text",
+      "content": "---\n\n💡 **提示**: 如需查看货币转换后的总和,请确保在 .bean 文件中定义了相应的汇率 (price 指令)。",
+      "variant": "muted"
     }
   ]
 }

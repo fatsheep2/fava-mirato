@@ -3,40 +3,45 @@
   "title": "年度支出概览",
   "description": "快速查看本年度的支出亮点、关键指标和趋势图，包括总支出和分类明细",
   "author": "Fava Mirato Team",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "category": "report",
-  "tags": ["yearly", "expenses", "trend", "overview"],
+  "tags": [
+    "yearly",
+    "expenses",
+    "trend",
+    "overview"
+  ],
   "type": "static",
   "queries": [
     {
       "name": "top_spending",
       "description": "年度最大支出账户",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account ORDER BY total DESC LIMIT 1"
+      "bql": "SELECT account, sum(number) AS total FROM postings WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account, currency ORDER BY total DESC LIMIT 1"
     },
     {
       "name": "annual_expenses",
       "description": "年度支出总额",
-      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today())"
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY currency"
     },
     {
       "name": "total_expenses_all",
       "description": "全部支出总额（不限年份）",
-      "bql": "SELECT sum(position) AS total WHERE account ~ 'Expenses'"
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ 'Expenses' GROUP BY currency"
     },
     {
       "name": "monthly_expenses",
       "description": "月度支出趋势",
-      "bql": "SELECT yearmonth(date) AS month, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY month ORDER BY month"
+      "bql": "SELECT yearmonth(date) AS month, sum(number) AS total FROM postings WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY month, currency ORDER BY month"
     },
     {
       "name": "expense_breakdown",
       "description": "支出构成明细",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account ORDER BY total DESC"
+      "bql": "SELECT account, sum(number) AS total FROM postings WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account, currency ORDER BY total DESC"
     },
     {
       "name": "top_expenses",
       "description": "前10大支出账户",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account ORDER BY total DESC LIMIT 10"
+      "bql": "SELECT account, sum(number) AS total FROM postings WHERE account ~ 'Expenses' AND year = year(today()) GROUP BY account, currency ORDER BY total DESC LIMIT 10"
     }
   ],
   "placeholders": {
@@ -112,8 +117,18 @@
     {
       "type": "table",
       "query": "expense_breakdown",
-      "columns": ["account", "total"],
+      "columns": [
+        "account",
+        "currency",
+        "total"
+      ],
       "limit": 20
     }
-  ]
+  ],
+  "currency_config": {
+    "mode": "hybrid",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": true
+  }
 }

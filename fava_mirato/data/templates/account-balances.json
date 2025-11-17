@@ -1,32 +1,38 @@
 {
   "id": "account-balances",
   "title": "账户余额总览",
-  "description": "显示所有账户的当前余额，按账户类型分组",
-  "version": "1.0.0",
+  "description": "显示所有账户的当前余额，按账户类型和币种分组",
+  "version": "2.0.0",
   "author": "Fava Mirato Team",
   "category": "dashboard",
   "tags": ["balance", "accounts", "overview", "basic"],
   "type": "static",
+  "currency_config": {
+    "mode": "group_by_currency",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": false
+  },
   "queries": [
     {
       "name": "assets",
-      "bql": "SELECT account, sum(position) AS balance WHERE account ~ '^Assets' GROUP BY account ORDER BY balance DESC",
-      "description": "资产账户余额"
+      "bql": "SELECT account, currency, sum(number) AS balance FROM postings WHERE account ~ '^Assets' GROUP BY account, currency ORDER BY balance DESC",
+      "description": "资产账户余额(按币种)"
     },
     {
       "name": "liabilities",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Liabilities' GROUP BY account ORDER BY total DESC",
-      "description": "负债账户余额"
+      "bql": "SELECT account, currency, sum(number) AS total FROM postings WHERE account ~ '^Liabilities' GROUP BY account, currency ORDER BY total DESC",
+      "description": "负债账户余额(按币种)"
     },
     {
       "name": "total_assets",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
-      "description": "总资产"
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Assets' GROUP BY currency ORDER BY total DESC",
+      "description": "总资产(按币种)"
     },
     {
       "name": "total_liabilities",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Liabilities'",
-      "description": "总负债"
+      "bql": "SELECT currency, sum(number) AS total FROM postings WHERE account ~ '^Liabilities' GROUP BY currency ORDER BY total DESC",
+      "description": "总负债(按币种)"
     }
   ],
   "layout": [
@@ -36,55 +42,64 @@
       "variant": "normal"
     },
     {
-      "type": "grid",
-      "columns": 2,
-      "gap": "1.5rem",
-      "items": [
-        {
-          "type": "metric",
-          "title": "总资产",
-          "value": "{{total_assets.total}}",
-          "helper": "所有资产账户余额总和"
-        },
-        {
-          "type": "metric",
-          "title": "总负债",
-          "value": "{{total_liabilities.total}}",
-          "helper": "所有负债账户余额总和"
-        }
-      ]
+      "type": "text",
+      "content": "查看所有账户的当前余额,支持多币种显示。",
+      "variant": "info"
     },
     {
       "type": "text",
-      "content": "## 📈 资产账户",
+      "content": "## 📊 汇总统计",
+      "variant": "normal"
+    },
+    {
+      "type": "grid",
+      "columns": 2,
+      "gap": "1.5rem",
+      "items": []
+    },
+    {
+      "type": "text",
+      "content": "### 总资产",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "total_assets",
+      "columns": ["currency", "total"],
+      "limit": 20
+    },
+    {
+      "type": "text",
+      "content": "### 总负债",
+      "variant": "normal"
+    },
+    {
+      "type": "table",
+      "query": "total_liabilities",
+      "columns": ["currency", "total"],
+      "limit": 20
+    },
+    {
+      "type": "text",
+      "content": "## 📈 资产账户明细",
       "variant": "normal"
     },
     {
       "type": "table",
       "query": "assets",
-      "columns": ["account", "balance"]
-    },
-    {
-      "type": "chart",
-      "chart_type": "bar",
-      "query": "assets",
-      "x_key": "account",
-      "y_key": "balance",
-      "options": {
-        "title": "资产分布",
-        "rotate_labels": 45
-      }
+      "columns": ["account", "currency", "balance"],
+      "limit": 100
     },
     {
       "type": "text",
-      "content": "## 📉 负债账户",
+      "content": "## 📉 负债账户明细",
       "variant": "normal"
     },
     {
       "type": "table",
       "query": "liabilities",
-      "columns": ["account", "total"]
+      "columns": ["account", "currency", "total"],
+      "limit": 100
     }
   ]
 }
-

@@ -2,35 +2,40 @@
   "id": "enhanced-dashboard-demo",
   "title": "增强版仪表板示例",
   "description": "展示新功能:自定义ECharts配置、Card组件、Grid布局等",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "author": "Fava Mirato Team",
   "category": "dashboard",
-  "tags": ["demo", "enhanced", "echarts", "layout"],
+  "tags": [
+    "demo",
+    "enhanced",
+    "echarts",
+    "layout"
+  ],
   "type": "static",
   "queries": [
     {
       "name": "total_assets",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Assets'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^Assets' GROUP BY currency",
       "description": "总资产"
     },
     {
       "name": "total_liabilities",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^Liabilities'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^Liabilities' GROUP BY currency",
       "description": "总负债"
     },
     {
       "name": "net_worth",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^(Assets|Liabilities)'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^(Assets|Liabilities)' GROUP BY currency",
       "description": "净资产"
     },
     {
       "name": "monthly_networth",
-      "bql": "SELECT year, month, sum(position) AS balance WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "bql": "SELECT year, month, sum(number) AS balance FROM postings WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month, currency ORDER BY year DESC, month DESC LIMIT 12",
       "description": "月度净资产"
     },
     {
       "name": "expense_by_category",
-      "bql": "SELECT account, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY account ORDER BY total DESC LIMIT 10",
+      "bql": "SELECT account, sum(number) AS total FROM postings WHERE account ~ '^Expenses' GROUP BY account, currency ORDER BY total DESC LIMIT 10",
       "description": "支出分类"
     }
   ],
@@ -124,7 +129,20 @@
         "xAxis": {
           "type": "category",
           "boundaryGap": false,
-          "data": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+          "data": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec"
+          ]
         },
         "yAxis": {
           "type": "value",
@@ -156,16 +174,38 @@
             "name": "净资产",
             "type": "line",
             "smooth": true,
-            "data": [10, 11, 13, 11, 12, 12, 9, 13, 14, 15, 16, 17],
+            "data": [
+              10,
+              11,
+              13,
+              11,
+              12,
+              12,
+              9,
+              13,
+              14,
+              15,
+              16,
+              17
+            ],
             "markPoint": {
               "data": [
-                { "type": "max", "name": "最大值" },
-                { "type": "min", "name": "最小值" }
+                {
+                  "type": "max",
+                  "name": "最大值"
+                },
+                {
+                  "type": "min",
+                  "name": "最小值"
+                }
               ]
             },
             "markLine": {
               "data": [
-                { "type": "average", "name": "平均值" }
+                {
+                  "type": "average",
+                  "name": "平均值"
+                }
               ]
             },
             "areaStyle": {
@@ -211,5 +251,11 @@
       "variant": "success",
       "content": "✅ 新功能已启用!现在可以使用grid、card、row布局组件,以及完全自定义的ECharts配置。"
     }
-  ]
+  ],
+  "currency_config": {
+    "mode": "hybrid",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": true
+  }
 }

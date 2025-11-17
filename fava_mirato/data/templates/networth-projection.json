@@ -2,35 +2,41 @@
   "id": "networth-projection",
   "title": "净资产预测",
   "description": "基于历史数据预测未来净资产趋势",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": "Fava Mirato Team",
   "category": "analysis",
-  "tags": ["networth", "projection", "forecast", "trend", "analysis"],
+  "tags": [
+    "networth",
+    "projection",
+    "forecast",
+    "trend",
+    "analysis"
+  ],
   "type": "static",
   "queries": [
     {
       "name": "monthly_networth",
-      "bql": "SELECT year, month, sum(position) AS balance WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 24",
+      "bql": "SELECT year, month, sum(number) AS balance FROM postings WHERE account ~ '^(Assets|Liabilities)' GROUP BY year, month, currency ORDER BY year DESC, month DESC LIMIT 24",
       "description": "近24月净资产"
     },
     {
       "name": "current_networth",
-      "bql": "SELECT sum(position) AS total WHERE account ~ '^(Assets|Liabilities)'",
+      "bql": "SELECT sum(number) AS total FROM postings WHERE account ~ '^(Assets|Liabilities)' GROUP BY currency",
       "description": "当前净资产"
     },
     {
       "name": "monthly_income",
-      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Income' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "bql": "SELECT year, month, sum(number) AS total FROM postings WHERE account ~ '^Income' GROUP BY year, month, currency ORDER BY year DESC, month DESC LIMIT 12",
       "description": "近12月收入"
     },
     {
       "name": "monthly_expenses",
-      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^Expenses' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "bql": "SELECT year, month, sum(number) AS total FROM postings WHERE account ~ '^Expenses' GROUP BY year, month, currency ORDER BY year DESC, month DESC LIMIT 12",
       "description": "近12月支出"
     },
     {
       "name": "monthly_savings",
-      "bql": "SELECT year, month, sum(position) AS total WHERE account ~ '^(Income|Expenses)' GROUP BY year, month ORDER BY year DESC, month DESC LIMIT 12",
+      "bql": "SELECT year, month, sum(number) AS total FROM postings WHERE account ~ '^(Income|Expenses)' GROUP BY year, month, currency ORDER BY year DESC, month DESC LIMIT 12",
       "description": "近12月储蓄"
     }
   ],
@@ -118,7 +124,12 @@
     {
       "type": "table",
       "query": "monthly_networth",
-      "columns": ["year", "month", "balance"],
+      "columns": [
+        "year",
+        "currency",
+        "month",
+        "balance"
+      ],
       "limit": 24
     },
     {
@@ -126,5 +137,11 @@
       "variant": "warning",
       "content": "注意: 简化版本仅显示历史数据和趋势,不包含复杂的预测计算。如需详细预测功能,请使用原始TSX版本。"
     }
-  ]
+  ],
+  "currency_config": {
+    "mode": "hybrid",
+    "base_currency": "CNY",
+    "show_breakdown": true,
+    "show_converted_total": true
+  }
 }

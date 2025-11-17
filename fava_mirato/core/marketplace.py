@@ -89,7 +89,23 @@ class MarketTemplateEngine:
                 continue
 
             if isinstance(query_result, QueryResultTable):
-                columns = [col.name for col in query_result.types]
+                # 处理QueryResultTable的types字段
+                # types可能是元组列表，格式为 (name, type) 或只是列名列表
+                if query_result.types:
+                    # 检查第一个元素的类型
+                    first_type = query_result.types[0]
+                    if isinstance(first_type, tuple):
+                        # 如果是元组，提取名称
+                        columns = [col[0] if isinstance(col, tuple) else (col.name if hasattr(col, 'name') else str(col)) for col in query_result.types]
+                    elif hasattr(first_type, 'name'):
+                        # 如果有name属性
+                        columns = [col.name for col in query_result.types]
+                    else:
+                        # 否则直接使用
+                        columns = [str(col) for col in query_result.types]
+                else:
+                    columns = []
+                
                 rows = [
                     [self._format_cell(cell) for cell in row]
                     for row in query_result.rows

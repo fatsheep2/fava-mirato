@@ -1,0 +1,32 @@
+{
+  "id": "ai-assistant",
+  "title": "AI 助手",
+  "description": "使用自然语言与本地 Ollama 交互，自动生成 BQL 查询并可视化数据",
+  "version": "1.0.0",
+  "author": "Fava Mirato Team",
+  "category": "tool",
+  "tags": ["ai", "assistant", "bql", "query", "visualization", "ollama"],
+  "type": "interactive",
+  "capabilities": {
+    "needs_user_input": true,
+    "generates_dynamic_queries": true
+  },
+  "queries": [],
+  "placeholders": {},
+  "layout": [
+    {
+      "type": "text",
+      "content": "# 🤖 AI 财务助手",
+      "variant": "normal"
+    },
+    {
+      "type": "text",
+      "content": "使用自然语言描述您的财务查询需求，AI 将自动生成 BQL 查询语句并可视化结果。",
+      "variant": "info"
+    },
+    {
+      "type": "custom",
+      "component": "ai-assistant"
+    }
+  ]
+}
